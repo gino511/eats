@@ -57,28 +57,32 @@ header{position:relative;padding:1.25rem 0 .5rem}
 .emoji-row span{flex:1;min-width:0;text-align:center}
 .counts{margin:.5rem 0 0;font-size:1rem;color:var(--dim)}
 .counts b{font-weight:900;color:var(--accent)}
-.hours-row{margin-top:.75rem;display:flex;flex-wrap:nowrap;align-items:center;gap:.375rem}
+/* 營業時間／搜尋這一排放大：高度、字級、圖示都隨寬度流動，
+   手機上五顆仍排得下一行，寬螢幕到上限就停。 */
+.hours-row{margin-top:.75rem;display:flex;flex-wrap:nowrap;align-items:center;gap:.3125rem;--ctl:clamp(2.625rem,12.5vw,3.375rem);--ctl-font:clamp(.9375rem,4.6vw,1.1875rem)}
 .hours-btn{
-  flex-shrink:0;height:2.75rem;border-radius:999px;background:var(--surface);padding:0 1rem;
-  font-size:1rem;font-weight:700;white-space:nowrap;box-shadow:0 0 0 1px var(--border),0 1px 3px rgba(0,0,0,.08);
+  flex-shrink:0;height:var(--ctl);border-radius:999px;background:var(--surface);padding:0 .75rem;
+  font-size:var(--ctl-font);font-weight:700;white-space:nowrap;box-shadow:0 0 0 1px var(--border),0 1px 3px rgba(0,0,0,.08);
 }
-.hours-status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8125rem;color:var(--dim)}
+.hours-status{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;color:var(--dim)}
 @media (min-width:640px){.hours-status{font-size:.75rem}}
 .search-row{margin-top:.5rem;display:flex;align-items:center;gap:.375rem}
 .search-wrap{flex:1;min-width:0}
 .search-input{
-  width:100%;border-radius:999px;background:var(--surface);padding:.625rem 1rem;font-size:1rem;
+  width:100%;border-radius:999px;background:var(--surface);padding:.75rem 1.125rem;font-size:1.0625rem;
   border:0;box-shadow:0 0 0 1px var(--border),0 1px 3px rgba(0,0,0,.08);outline:none;
 }
 .search-input::placeholder{color:var(--dim)}
 .search-input:focus{box-shadow:0 0 0 2px var(--accent)}
 .icon-btn{
-  width:2.75rem;height:2.75rem;flex-shrink:0;border-radius:999px;background:var(--surface);
+  width:var(--ctl,3rem);height:var(--ctl,3rem);flex-shrink:0;border-radius:999px;background:var(--surface);
   box-shadow:0 0 0 1px var(--border),0 1px 3px rgba(0,0,0,.08);
   display:flex;align-items:center;justify-content:center;
 }
+.icon-btn svg{width:clamp(20px,6vw,26px);height:clamp(20px,6vw,26px)}
 .icon-btn.active{background:var(--group-bg);color:var(--group-text)}
-.search-btn{width:auto;padding:0 .875rem;gap:.375rem;font-size:1rem;font-weight:700;white-space:nowrap}
+/* 搜尋：放大鏡圖示＋「搜尋」字，兩個都留著一起放大 */
+.search-btn{width:auto;padding:0 .625rem;gap:.375rem;font-size:var(--ctl-font,1.0625rem);font-weight:700;white-space:nowrap}
 .editing-hint{margin:.5rem 0 0;font-size:.875rem;color:var(--dim)}
 .notice{margin:.5rem 0 0;font-size:.875rem;font-weight:700;color:var(--accent)}
 [hidden]{display:none!important}
@@ -251,8 +255,7 @@ section.pinned{margin-top:1rem}
     <button type="button" id="add-btn" class="add-btn" aria-expanded="false" aria-label="新增店家">＋</button>
     <p class="emoji-row" aria-hidden="true" id="emoji-row"></p>
     <p class="counts" id="counts"></p>
-    <!-- Search is just a magnifier on the 營業時間 row; tapping it opens
-         the search field below. No separate search row. -->
+    <!-- 搜尋是營業時間列上的放大鏡圖示＋「搜尋」字，點開才出現下方搜尋欄。 -->
     <div class="hours-row">
       <button type="button" id="hours-btn" class="hours-btn">營業時間</button>
       <span class="hours-status" id="hours-status"></span>
@@ -1561,27 +1564,27 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     $("hours-status").textContent = asOfText;
     var anyOpen = state.openRegions.size > 0 || state.pinnedOpen;
     var collapseBtn = $("collapse-btn");
-    collapseBtn.innerHTML = icon(anyOpen ? "chevronsUp" : "chevronsDown", 20);
+    collapseBtn.innerHTML = icon(anyOpen ? "chevronsUp" : "chevronsDown", 24);
     collapseBtn.setAttribute("aria-label", anyOpen ? "全部收起" : "全部展開");
     collapseBtn.title = anyOpen ? "全部收起" : "全部展開";
     var layoutBtn = $("layout-btn");
-    layoutBtn.innerHTML = icon(layout() === "tiles" ? "grid" : "list", 20);
+    layoutBtn.innerHTML = icon(layout() === "tiles" ? "grid" : "list", 24);
     layoutBtn.setAttribute("aria-label", layout() === "tiles" ? "切換為單欄檢視" : "切換為分欄檢視");
     layoutBtn.title = layout() === "tiles" ? "單欄檢視" : "分欄檢視";
     var sortBtn = $("sort-btn");
     sortBtn.hidden = searching();
-    sortBtn.innerHTML = icon(state.editMode ? "check" : "sort", 20);
+    sortBtn.innerHTML = icon(state.editMode ? "check" : "sort", 24);
     sortBtn.classList.toggle("active", state.editMode);
     sortBtn.setAttribute("aria-pressed", String(state.editMode));
     sortBtn.setAttribute("aria-label", state.editMode ? "完成排序" : "調整順序");
     sortBtn.title = state.editMode ? "完成排序" : "調整順序";
     var searchBtn = $("search-btn");
-    searchBtn.innerHTML = icon("search", 20) + "<span>搜尋</span>";
+    searchBtn.innerHTML = icon("search", 24) + "<span>搜尋</span>";
     searchBtn.classList.toggle("active", state.showSearch || searching());
     searchBtn.setAttribute("aria-expanded", String(state.showSearch));
     searchBtn.setAttribute("aria-label", state.showSearch ? "關閉搜尋" : "搜尋店名");
     $("search-row").hidden = !state.showSearch;
-    $("search-clear").innerHTML = icon("x", 18);
+    $("search-clear").innerHTML = icon("x", 22);
     $("editing-hint").hidden = !editing();
     var notice = $("notice");
     notice.hidden = !state.notice;
