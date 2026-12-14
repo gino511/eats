@@ -120,7 +120,9 @@ section.pinned{margin-top:1rem}
 @media (max-width:1024px){
   header{padding-right:calc(.75rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
   .add-btn{right:calc(.75rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
-  .pinned-head{padding-right:calc(1.25rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
+  /* 釘選列整條往左縮一點（跟機票頁首同一個 56–68px 公式），
+     灰底右緣和箭頭都不進右邊狀態列那一欄；下方卡片維持全寬。 */
+  .pinned-head{width:calc(100% - max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
   #add-form-wrap{margin-right:max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px))}
   .emoji-row{font-size:clamp(15px,calc((100vw - 132px)/15.5),34px)}
 }
@@ -1053,14 +1055,30 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
        查過的範圍小點照現在時間算，沒查的停在上次更新那個時間。 */
     checkedScopes: new Set(["pinned"])
   };
+  function refreshTimeFields() {
+    var now = new Date();
+    state.nowMinutes = taipeiMinutes(now);
+    state.weekday = taipeiWeekday(now);
+    state.dateKey = taipeiDateKey(now);
+    return now;
+  }
+  /* 查一個範圍＝用現在時間重算那個範圍的小點（整週時間照今天星期），
+     並把上次更新蓋成現在。沒點開的範圍不查，小點停在上次更新那時。 */
   function checkScope(scope, stampHeader) {
+    var now = refreshTimeFields();
     state.checkedScopes.add(scope);
-    if (stampHeader) state.hoursRecheckedAt = new Date().toISOString();
+    if (stampHeader) state.hoursRecheckedAt = now.toISOString();
   }
   function checkAllScopes(stampHeader) {
-    checkScope("pinned", false);
+    var now = refreshTimeFields();
+    state.checkedScopes.add("pinned");
     groups().forEach(function (g) { state.checkedScopes.add(g.key); });
-    if (stampHeader) state.hoursRecheckedAt = new Date().toISOString();
+    if (stampHeader) state.hoursRecheckedAt = now.toISOString();
+  }
+  /* 釘選一定要查：開頁就查釘選區（預設打開），上次更新蓋開頁時間；
+     其他分組等點開才查，沒點開的（日本、香港等）不查。 */
+  if (items().some(function (i) { return i.pinned && !i.eaten; })) {
+    checkScope("pinned", true);
   }
   function scopeTime(scope) {
     if (state.checkedScopes.has(scope)) {
@@ -1201,14 +1219,18 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       }
       var customRegion = args.region === "other_tw" ? args.customRegion : null;
       var searchName = args.searchName || null;
+      var location = args.location || null;
+      /* 店名／搜尋名稱／地點／區域改了就是換一家（或換分店），
+         舊營業時間不能沿用，清掉等下次查。 */
       var identityChanged =
         shopPart(i) !== name ||
         (i.searchName || null) !== searchName ||
+        (i.location || null) !== location ||
         i.region !== args.region ||
         (i.customRegion || null) !== customRegion;
       var next = Object.assign({}, i, {
         name: name, food: food, searchName: searchName,
-        location: args.location || null,
+        location: location,
         region: args.region, customRegion: customRegion
       });
       if (identityChanged) {
@@ -1360,7 +1382,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     document.querySelectorAll("[data-fit-text]").forEach(fitOne);
   }
 
-  /* ---- fields (編輯兩欄：店名|想吃的食物、區域|隱藏搜尋名稱） ---- */
+  /* ---- fields（兩欄：店名|想吃的食物、區域|地點、搜尋名稱整行） ---- */
   function regionOptionsHtml(selected, groupList) {
     var options = [];
     groupList.forEach(function (g) {
@@ -1383,7 +1405,9 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       return '<option value="' + esc(o.value) + '"' + (o.value === selected ? " selected" : "") + ">" + esc(o.label) + "</option>";
     }).join("") + '<option value="' + NEW_COUNTY + '"' + (selected === NEW_COUNTY ? " selected" : "") + ">＋ 新增縣市…</option>";
   }
-  function fieldsHtml(prefix, values, groupList, autoFocus) {
+  /* 表單不帶 autofocus：按編輯不開鍵盤（不一定改店名那欄）；
+     新增只在按＋當下由程式聚焦一次，之後重畫不自己跳鍵盤。 */
+  function fieldsHtml(prefix, values, groupList) {
     var regionExtra = "";
     if (values.region === NEW_COUNTY) {
       regionExtra = '<input data-field="' + prefix + 'CustomName" value="' + esc(values.customName) +
@@ -1393,8 +1417,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     }
     return '<div class="fields">' +
       '<label class="field"><span>店名</span>' +
-        '<input data-field="' + prefix + 'Name" value="' + esc(values.name) + '" aria-label="店名"' +
-        (autoFocus ? " autofocus" : "") + ">" +
+        '<input data-field="' + prefix + 'Name" value="' + esc(values.name) + '" aria-label="店名">' +
         '</label>' +
       '<label class="field"><span>想吃的食物</span>' +
         '<input data-field="' + prefix + 'Food" value="' + esc(values.food) + '" placeholder="選填" aria-label="想吃的食物"></label>' +
@@ -1405,7 +1428,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         '<input data-field="' + prefix + 'Location" value="' + esc(values.location || "") + '" placeholder="選填" aria-label="地點"></label>' +
       '<label class="field wide-field"><span>搜尋名稱</span>' +
         '<input data-field="' + prefix + 'SearchName" value="' + esc(values.searchName) + '" placeholder="選填" aria-label="搜尋名稱">' +
-        '<span class="hint">不會顯示在清單上。沒填的話，搜尋用店名加地點。</span></label>' +
+        '<span class="hint">不顯示，搜尋用這個；沒填用店名＋地點。</span></label>' +
       "</div>";
   }
 
@@ -1420,7 +1443,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
           name: state.editName, food: state.editFood, searchName: state.editSearchName,
           location: state.editLocation,
           region: state.editRegion, customName: state.editCustomName
-        }, groupList, false) +
+        }, groupList) +
         '<div class="form-actions">' +
           '<button type="button" class="btn" data-action="cancel-edit">取消</button>' +
           deleteBtns +
@@ -1580,7 +1603,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         name: state.newName, food: state.newFood, searchName: state.newSearchName,
         location: state.newLocation,
         region: state.newRegion, customName: state.newCustomName
-      }, groups(), true) +
+      }, groups()) +
       (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + "</p>" : "") +
       '<div class="form-actions">' +
         '<button type="submit" class="btn btn-primary">新增</button>' +
@@ -1760,10 +1783,6 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
      （整週時間照今天星期算），上次更新也跟著更新。平常點開哪組
      只查那組，沒點開的不查。 */
   $("hours-btn").addEventListener("click", function () {
-    var now = new Date();
-    state.nowMinutes = taipeiMinutes(now);
-    state.weekday = taipeiWeekday(now);
-    state.dateKey = taipeiDateKey(now);
     checkAllScopes(true);
     render();
   });
@@ -1782,11 +1801,20 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   $("search-clear").addEventListener("click", closeSearch);
   $("search").addEventListener("input", function (e) {
     state.query = e.target.value;
-    /* 搜尋秀出來的組等於點開，查那幾組（釘選本來就必查）。 */
+    /* 搜尋秀出來的組等於點開，查那幾組（釘選本來就必查）；
+       有新查到的組才蓋上次更新，打字中不一直跳。 */
     if (searching()) {
+      var newlyChecked = false;
       visibleItems().forEach(function (i) {
-        state.checkedScopes.add(i.pinned ? "pinned" : itemGroupKey(i));
+        var scope = i.pinned ? "pinned" : itemGroupKey(i);
+        if (!state.checkedScopes.has(scope)) {
+          state.checkedScopes.add(scope);
+          newlyChecked = true;
+        }
       });
+      if (newlyChecked) {
+        state.hoursRecheckedAt = refreshTimeFields().toISOString();
+      }
     }
     render();
   });
@@ -1834,7 +1862,14 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     } else if (action === "toggle-expand") {
       state.expandedId = state.expandedId === id ? null : id;
       if (state.expandedId !== id && state.editingId === id) state.editingId = null;
-      renderSections();
+      if (state.expandedId === id) {
+        /* 點開一家就查它那個範圍，展開看到的是現在的營業狀態。 */
+        var openItem = findItem(id);
+        if (openItem) checkScope(openItem.pinned ? "pinned" : itemGroupKey(openItem), true);
+        render();
+      } else {
+        renderSections();
+      }
     } else if (action === "toggle-pin") {
       var item = findItem(id);
       if (item) {
