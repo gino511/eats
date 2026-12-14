@@ -43,7 +43,9 @@ button,input:not([type="checkbox"]),select{min-height:2rem}
 ul{list-style:none;margin:0;padding:0}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .safe-top{height:env(safe-area-inset-top,0px)}
-/* Only the header is inset (like the flights page); below it full width. */
+/* Only the top is inset (like the flights page): header + pinned head
+   pull their right-side content left of the right status-bar area
+   (56-68px, same formula as flights); cards/groups below stay full width. */
 main{max-width:42rem;margin:0 auto;padding:0 .5rem 1rem}
 header{position:relative;padding:1.25rem .75rem .5rem}
 .add-btn{
@@ -85,6 +87,8 @@ header{position:relative;padding:1.25rem .75rem .5rem}
 .form-card{margin-top:.5rem;border-radius:1.5rem;background:var(--surface);padding:1rem;box-shadow:0 0 0 1px var(--border),0 10px 15px -3px rgba(0,0,0,.1)}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
 .field{display:block;min-width:0}
+.field.wide-field{grid-column:span 2}
+.location-line{margin:.5rem 0 0;font-size:.875rem;color:var(--dim)}
 .field>span,.field-label{font-size:.875rem;font-weight:700}
 .field input,.field select{
   margin-top:.25rem;width:100%;border-radius:.75rem;background:var(--surface-alt);
@@ -113,6 +117,19 @@ section.pinned{margin-top:1rem}
 .chev{transition:transform .15s}
 .chev.open{transform:rotate(180deg)}
 .pinned-body{margin-top:.5rem}
+@media (max-width:1024px){
+  header{padding-right:calc(.75rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
+  .add-btn{right:calc(.75rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
+  .pinned-head{padding-right:calc(1.25rem + max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px)))}
+  #add-form-wrap{margin-right:max(env(safe-area-inset-right,0px),clamp(56px,14vw,68px))}
+  .emoji-row{font-size:clamp(15px,calc((100vw - 132px)/15.5),34px)}
+}
+@media (max-width:560px){
+  /* 右邊收進來後一行放不下：上次更新移到營業時間下面，不被截掉，
+     頁首也拉長一點，釘選列更避開右上狀態列。 */
+  .hours-row{flex-wrap:wrap}
+  .hours-status{order:5;flex-basis:100%}
+}
 .groups{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
 .tile{
   border-radius:1.5rem;background:var(--group-bg);color:var(--group-text);
@@ -264,23 +281,21 @@ section.pinned{margin-top:1rem}
 
 <section id="backup-panel" aria-label="資料備份">
   <div class="bk-card">
-    <h2>資料備份</h2>
-    <p>清單存在這台裝置。換手機、清瀏覽器資料，或要把修改過的內容傳給助理前，先匯出備份；還原會覆蓋目前清單。</p>
     <div class="bk-row">
-      <button type="button" class="bk-primary" id="bk-export">匯出 JSON 檔案</button>
-      <button type="button" id="bk-copy">複製備份文字</button>
-      <button type="button" id="bk-import-file">匯入檔案還原</button>
-      <button type="button" id="bk-import-paste">貼上文字還原</button>
+      <button type="button" class="bk-primary" id="bk-export" aria-label="匯出備份檔案">匯出</button>
+      <button type="button" id="bk-copy" aria-label="複製備份文字">複製</button>
+      <button type="button" id="bk-import-file" aria-label="匯入備份檔案">匯入</button>
+      <button type="button" id="bk-import-paste" aria-label="貼上備份文字">貼上</button>
     </div>
     <input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden>
-    <textarea id="bk-text" rows="6" hidden placeholder="把備份文字貼在這裡"></textarea>
+    <textarea id="bk-text" rows="6" hidden placeholder="貼上備份文字" aria-label="備份文字"></textarea>
     <div class="bk-row" id="bk-paste-row" hidden style="margin-top:8px">
-      <button type="button" class="bk-primary" id="bk-paste-go">讀取貼上的備份</button>
+      <button type="button" class="bk-primary" id="bk-paste-go">還原</button>
     </div>
     <div class="bk-confirm" id="bk-confirm" hidden>
       <p id="bk-confirm-text"></p>
       <div class="bk-row">
-        <button type="button" class="bk-danger" id="bk-confirm-yes">覆蓋並還原</button>
+        <button type="button" class="bk-danger" id="bk-confirm-yes">覆蓋</button>
         <button type="button" id="bk-confirm-no">取消</button>
       </div>
     </div>
@@ -652,7 +667,7 @@ function phraseChunks(text) {
 </script>
 <script>
 "use strict";
-var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":35,"name":"🍚豐華小吃","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:45、17:00–20:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":49,"name":"🐷韓式豬","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":125,"name":"🥩成大器燒肉飯","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":129,"name":"🍔姊弟漢堡店","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":2,"name":"🐔福城雞肉飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":36,"name":"🥩炙在燒肉","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":50,"name":"貢丸","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":126,"name":"🐔家屋雞肉飯","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":130,"name":"🍔東南漢堡店","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":3,"name":"🍕必勝客 夏威夷披薩","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":37,"name":"🌭DOGZILLA 狗吉拉","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":51,"name":"可麗露","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":127,"name":"🍤港式腸粉","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":131,"name":"🥟皇膳湯包","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":4,"name":"🍚和家や 牛肉丼（橫丁六八屋）","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":38,"name":"🍩酵想","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–17:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":52,"name":"滷味","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":128,"name":"🦆豐品港式燒臘","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":132,"name":"🍚林記油飯","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":5,"name":"🍗鳳凰城炸雞","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":39,"name":"🍝小小麥 新竹關新店","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"12:00–14:30、17:30–00:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":53,"name":"奶酪","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":6,"name":"🦆御品燒臘","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":40,"name":"🍱穗稻忠武","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、17:00–20:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":54,"name":"🥝奇異果","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":7,"name":"大腸尬小腸","region":"carrot","customRegion":null,"eaten":false,"pinned":true,"openStatus":"closed","todayHours":"15:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":41,"name":"🌭Hidden off 明太子起司厚蛋三明治","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:30–18:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":55,"name":"芭樂","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":8,"name":"🍗客串炸物","region":"carrot","customRegion":null,"eaten":false,"pinned":true,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":42,"name":"🍔Buddy Burger Lab. 美式漢堡","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:30–14:30、17:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":56,"name":"市場豆乾","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":9,"name":"🍤天吉屋 天婦羅丼飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":43,"name":"🍔莫克漢堡","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:00–14:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":162,"name":"花枝丸","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":10,"name":"🍱自家便當","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":44,"name":"🍝已叔福餐酒館","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"18:00–03:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":58,"name":"胖肉舖 肉鬆餅","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":11,"name":"桃司廚 炸湯圓","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"06:30–14:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":45,"name":"🐷靜岡勝政日式豬排","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–20:45","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":59,"name":"🍕必勝客 火山芝士夏威夷","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":12,"name":"🍔喜劇收場","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–15:00、16:30–20:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":46,"name":"湯明茶樓","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":60,"name":"🍲上野庵 旬彩壽喜燒","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":13,"name":"🍕達美樂 增量起司餅","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":47,"name":"屋裡香 Wuli Shiang","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:00、17:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":61,"name":"🍣忻屋","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"17:30–00:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":14,"name":"🍚點一碗銷魂鴨腿飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:00、16:30–20:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":48,"name":"🍛CURRY WU 咖喱飯","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":62,"name":"🥩Firoo restaurant","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":15,"name":"🥘石鍋拌飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":63,"name":"🍱鰻軒 鰻魚飯","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:30–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":16,"name":"🎬potato corner","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":64,"name":"🍱橙家 鰻魚飯","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":17,"name":"🫜甄甄泡菜工坊","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":65,"name":"Dela Grill House","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":18,"name":"🍰BASQ. Monster 巴斯克蛋糕","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":66,"name":"🍝郵差先生","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":19,"name":"🥤mr.wish 椪糖奶蓋","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":67,"name":"邦の鐵板燒","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:30–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":20,"name":"🧈小鵲幸 車輪餅","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":68,"name":"添好運","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":21,"name":"🥣豆花","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":154,"name":"🔥陸本木燒肉","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":22,"name":"🍡醬油糰子（Mister Donut","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":69,"name":"🦆享鴨","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、17:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":23,"name":"🥓脆皮五花肉","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":70,"name":"🍩炸甜甜圈","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":24,"name":"🥖牛奶香酥棒/鮮肉包","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":71,"name":"🦆福徠鴨新台式烤鴨Fu DUCK IN","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"10:30–19:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":26,"name":"🌰冊子 九瑞呈祥栗子油飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":72,"name":"烤年糕","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":27,"name":"🍩麥圈圈","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":73,"name":"葡萄","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":28,"name":"🍟麥當勞","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"open","todayHours":"06:00–00:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":29,"name":"🧋得正 焙栗糰子輕烏龍奶茶","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"10:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":30,"name":"馬卡龍","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":31,"name":"🥨雙胞胎甜甜圈","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":32,"name":"烤鳥蛋","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":33,"name":"🥪包果 肉蛋起司瀑布","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"09:00–15:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":34,"name":"🍨哈根達斯 焦糖脆脆鬆餅","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":74,"name":"🍲祇園.禪院壽喜燒專門店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":124,"name":"🍜中華路刀削麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":75,"name":"🥩上吉燒肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"11:00–14:30、17:00–23:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":76,"name":"🍲橋山.壽喜燒 すき焼き專門店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"12:00–14:30、17:30–22:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":77,"name":"🥩USHIGORO S. TAIWAN","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":78,"name":"🥩NO CODE TAIPEI","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":79,"name":"🥩燒肉中山","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":80,"name":"🍲Kumo 雲くも居酒屋","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"17:30–01:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":81,"name":"🥩燒肉牛匠新 台北春大直店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、17:30–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":82,"name":"🦆典華雅聚 新莊店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:30、17:30–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":83,"name":"🍔Patty Addy Burger","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":133,"name":"🥟原橋下水餃店","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":84,"name":"🍔burnt burger social club","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":85,"name":"🍕里歐帕朵•花豹吃披薩","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:30–20:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":135,"name":"☕UNCLE RAY","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":86,"name":"🐮Power Beef","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:30–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":87,"name":"青樓中式餐酒館 東坡肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"12:00–14:30、17:30–22:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":137,"name":"🫓原湘蔥抓餅","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":88,"name":"信宅食堂","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":138,"name":"🍘北門炸粿","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":89,"name":"新北 悟思饗樂私房料理 紅燒肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"11:30–14:30、18:30–22:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":139,"name":"🍱和味便當","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":90,"name":"🍝Pasta & Co.","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"11:30–15:30、17:00–22:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":140,"name":"🧆竹蓮肉圓","region":"hsinchu_city","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":91,"name":"🍛武田咖哩食堂","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":141,"name":"🍢臭很大臭豆腐","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":92,"name":"🌭怎麼可以吃狗狗 HotDog_NotDo","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":142,"name":"🍛No.10 Nanmen南門壹食","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":93,"name":"好腸 好嚐 香腸&大腸圈 饒河夜市","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"17:30–23:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":143,"name":"🐷台南吳記滷肉飯","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":94,"name":"糬到三蘸醬鮮奶麻糬 饒河夜市","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"17:30–23:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":144,"name":"🍚小阿姨魯肉飯","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":95,"name":"🍱FUGU Japanese Gastropub","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"open","todayHours":"18:00–02:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":145,"name":"🍡榮記客家湯圓","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":96,"name":"🧀chef 78 雞排","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"14:00–20:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":146,"name":"🍮三花田手工豆花","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":97,"name":"🍝美好年代 珍珠鬆餅","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:30–19:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":147,"name":"🐔金金良雞","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":98,"name":"🍔晶華酒店azie WAGYU BURGER HIROKIYA","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":148,"name":"🫖竹美港式茶餐廳","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":99,"name":"🍔吃尛漢堡STONEXBURGER","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":149,"name":"🍔TGI FRIDAYS","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":100,"name":"🦆大灣區廣州燒臘","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:30、17:00–19:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":150,"name":"🥣立晉豆花","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":101,"name":"🌮Torch Tacos 塔可","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":151,"name":"🍗好日食雞","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":102,"name":"🥩燒肉割烹天皇","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":152,"name":"🍜楊家意麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":103,"name":"🍧福湯圓冰火湯圓","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":104,"name":"浪町壽喜屋","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":105,"name":"🌭SUB UP潛艇堡專賣","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":155,"name":"🐔美樂漢林鹹水雞竹北店","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":106,"name":"🍗JOJO荒唐炸雞","region":"taichung","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":156,"name":"🌙鹿鼎記深宵夜食","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":107,"name":"宜蘭 🥩燒肉好室","region":"other_tw","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":157,"name":"🍜墨竹亭 燃麵本家 竹北博愛","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":108,"name":"台南 🍔Bobby and Burger","region":"other_tw","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":158,"name":"🍜麵處成杉・日式拉麵","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":109,"name":"🇭🇰Owl’s Choux Pastry . Patisserie 焦糖燉蛋泡芙","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":134,"name":"🍗幽靈馬車","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":159,"name":"🍰明白甜點店","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":110,"name":"🇯🇵🍘日式烤仙貝","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":136,"name":"🥐尋蜜可頌鯛魚燒","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":160,"name":"🐮樂客牛肉麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":111,"name":"🇯🇵昼だけうなぎ屋 巨大鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":153,"name":"🥩味、肉舖韓國烤肉","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":161,"name":"🍜曾家公園乾麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null},{"id":112,"name":"🇯🇵🍕400°c pizza","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":113,"name":"🇯🇵🍝nou 中目黑","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":114,"name":"🇯🇵🍦DOLCE TACUBO GINZA","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":115,"name":"🇯🇵IZUMO Asakusa Yokocho玉子燒鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":116,"name":"🇯🇵いづも 池袋 居酒屋 鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":117,"name":"🇯🇵🥩YAKINIKU PONGA SHINSAIBASHI 焼肉ぽんが 心斎橋店","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":118,"name":"🇯🇵🥪Dekasan三明治","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":119,"name":"🇯🇵🍜燃えよ麺助","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":120,"name":"🇯🇵🍱京都 いとおかし","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":121,"name":"🇯🇵🥩Yakiniku AGITO HIRAO","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":122,"name":"🇹🇭🥓Fran's Sathorn","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"},{"id":123,"name":"🇻🇳🍔Mr.Smash Burger - Bui Vien","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z"}],"groupOrder":["breakfast","carrot","home","xinfeng","zhubei","hsinchu_city","friends","taipei","taichung","other_tw","abroad:HK","abroad:JP","abroad:TH","abroad:VN"],"layout":"tiles","status":{"asOf":"2026-12-13T14:26:59.664Z"}};
+var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["15:00–21:00","","15:00–21:00","15:00–21:00","15:00–21:00","15:00–21:00","15:00–21:00"]},{"id":35,"name":"🍚豐華小吃","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:45、17:00–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–13:45、17:00–20:30","11:00–13:45、17:00–20:30","","11:00–13:45、17:00–20:30","11:00–13:45、17:00–20:30","11:00–13:45、17:00–20:30","11:00–13:45、17:00–20:30"]},{"id":49,"name":"🐷韓式豬","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":125,"name":"🥩成大器燒肉飯","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:30–14:00、16:00–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30","10:30–14:00、16:00–19:30"]},{"id":129,"name":"🍔姊弟漢堡店","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"06:00–13:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["06:00–13:00","06:00–13:00","","06:00–13:00","06:00–13:00","06:00–13:00","06:00–13:00"]},{"id":2,"name":"🐔福城雞肉飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00"]},{"id":36,"name":"🥩炙在燒肉","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00","11:30–14:00、17:00–22:00"]},{"id":50,"name":"貢丸","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":126,"name":"🐔家屋雞肉飯","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":130,"name":"🍔東南漢堡店","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"05:00–11:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["05:00–12:00","05:00–11:00","05:00–11:00","05:00–11:00","05:00–11:00","05:00–11:00","05:00–12:00"]},{"id":3,"name":"🍕必勝客 夏威夷披薩","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–22:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–22:00","11:00–22:00"]},{"id":37,"name":"🌭DOGZILLA 狗吉拉","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":51,"name":"可麗露","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":127,"name":"🍤港式腸粉","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"07:00–13:00、15:30–20:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","07:00–13:00、15:30–20:00","07:00–13:00、15:30–20:00","07:00–13:00、15:30–20:00","07:00–13:00、15:30–20:00","07:00–13:00、15:30–20:00","07:00–13:00、15:30–20:00"]},{"id":131,"name":"🥟皇膳湯包","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["06:00–11:00","","06:00–10:30","06:00–10:30","06:00–10:30","06:00–10:30","06:00–11:00"]},{"id":4,"name":"🍚和家や 牛肉丼（橫丁六八屋）","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":38,"name":"🍩酵想","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–17:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–17:30","12:00–17:30","12:00–17:30","","12:00–17:30","12:00–17:30","12:00–17:30"]},{"id":52,"name":"滷味","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":128,"name":"🦆豐品港式燒臘","region":"xinfeng","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","","10:30–13:30、16:30–19:30","10:30–13:30、16:30–19:30","10:30–13:30、16:30–19:30","10:30–13:30、16:30–19:30","10:30–13:30、16:30–19:30"]},{"id":132,"name":"🍚林記油飯","region":"breakfast","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"07:30–12:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["07:30–12:00","07:30–12:00","07:30–12:00","07:30–12:00","07:30–12:00","07:30–12:00","07:30–12:00"]},{"id":5,"name":"🍗鳳凰城炸雞","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–22:00","12:00–22:00","12:00–22:00","12:00–22:00","12:00–22:00","12:00–22:00","12:00–22:00"]},{"id":39,"name":"🍝小小麥 新竹關新店","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:30、17:30–00:00","","17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00","12:00–14:30、17:30–00:00"]},{"id":53,"name":"奶酪","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":6,"name":"🦆御品燒臘","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:30–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","10:30–19:30","10:30–19:30","10:30–19:30","10:30–19:30","10:30–19:30","10:30–14:00"]},{"id":40,"name":"🍱穗稻忠武","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:30、17:00–20:30","","","11:00–14:30、17:00–20:30","11:00–14:30、17:00–20:30","11:00–14:30、17:00–20:30","11:00–14:30、17:00–20:30"]},{"id":54,"name":"🥝奇異果","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":7,"name":"大腸尬小腸","region":"carrot","customRegion":null,"eaten":false,"pinned":true,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["15:00–21:00","","16:00–22:00","16:00–22:00","16:00–22:00","16:00–22:00","15:00–22:00"]},{"id":41,"name":"🌭Hidden off 明太子起司厚蛋三明治","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:30–18:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:30–18:30","10:30–18:30","10:30–18:30","10:30–18:30","10:30–18:30","10:30–18:30","10:30–18:30"]},{"id":55,"name":"芭樂","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":8,"name":"🍗客串炸物","region":"carrot","customRegion":null,"eaten":false,"pinned":true,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":42,"name":"🍔Buddy Burger Lab. 美式漢堡","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:30–14:30、17:00–21:00","","17:00–21:00","12:30–14:30、17:00–21:00","12:30–14:30、17:00–21:00","12:30–14:30、17:00–21:00","12:30–14:30、17:00–21:00"]},{"id":56,"name":"市場豆乾","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":9,"name":"🍤天吉屋 天婦羅丼飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–22:00","11:00–22:00"]},{"id":43,"name":"🍔莫克漢堡","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:00–14:30","","","","18:10–20:00","18:10–20:00","10:00–14:30、17:30–20:00"]},{"id":162,"name":"花枝丸","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":10,"name":"🍱自家便當","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:30、17:00–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30",""]},{"id":44,"name":"🍝已叔福餐酒館","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"18:00–03:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["18:00–03:00","18:00–03:00","18:00–03:00","18:00–03:00","18:00–03:00","18:00–03:00","18:00–03:00"]},{"id":58,"name":"胖肉舖 肉鬆餅","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":11,"name":"桃司廚 炸湯圓","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"06:30–14:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["06:30–14:00","06:30–14:00","06:30–14:00","06:30–14:00","06:30–14:00","06:30–14:00","06:30–14:00"]},{"id":45,"name":"🐷靜岡勝政日式豬排","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–20:45","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:30–21:15","11:00–20:45","11:00–20:45","11:00–20:45","11:00–20:45","11:00–21:15","10:30–21:15"]},{"id":59,"name":"🍕必勝客 火山芝士夏威夷","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–22:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–22:00","11:00–22:00"]},{"id":12,"name":"🍔喜劇收場","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–13:40、16:30–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–15:00、16:30–20:30","11:30–13:40、16:30–20:30","11:30–13:40、16:30–20:30","11:30–13:40、16:30–20:30","","11:30–13:40、16:30–20:30","11:30–15:00、16:30–20:30"]},{"id":46,"name":"湯明茶樓","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–22:00","11:30–21:30","11:30–21:30","","11:30–21:30","11:30–21:30","11:30–22:00"]},{"id":60,"name":"🍲上野庵 旬彩壽喜燒","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–14:30、17:30–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–22:00","12:00–14:30、17:30–22:00","12:00–14:30、17:30–22:00","12:00–14:30、17:30–22:00","12:00–14:30、17:30–22:00","12:00–14:30、17:30–22:00","12:00–22:00"]},{"id":13,"name":"🍕達美樂 增量起司餅","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–22:00","11:00–22:00"]},{"id":47,"name":"屋裡香 Wuli Shiang","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:00、17:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00","11:00–14:00、17:00–21:00"]},{"id":61,"name":"🍣忻屋","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–00:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00"]},{"id":14,"name":"🍚點一碗銷魂鴨腿飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:00、16:30–20:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00","11:00–14:00、16:30–20:00"]},{"id":48,"name":"🍛CURRY WU 咖喱飯","region":"friends","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–13:00、17:30–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","11:30–13:00、17:30–19:30","11:30–13:00、17:30–19:30","11:30–13:00、17:30–19:30","11:30–13:00、17:30–19:30","11:30–13:00、17:30–19:30","11:30–14:00、17:30–19:30"]},{"id":62,"name":"🥩Firoo restaurant","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–22:00","","","17:30–22:00","17:30–22:00","17:30–22:00","17:30–22:00"]},{"id":15,"name":"🥘石鍋拌飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":63,"name":"🍱鰻軒 鰻魚飯","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:00、17:30–21:30","","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30"]},{"id":16,"name":"🎬potato corner","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–22:00","11:00–22:00"]},{"id":64,"name":"🍱橙家 鰻魚飯","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:00–22:00","","17:00–22:30","17:00–22:30","17:00–22:30","17:00–23:00","17:00–23:00"]},{"id":17,"name":"🫜甄甄泡菜工坊","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":65,"name":"Dela Grill House","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":18,"name":"🍰BASQ. Monster 巴斯克蛋糕","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":66,"name":"🍝郵差先生","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":19,"name":"🥤mr.wish 椪糖奶蓋","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:00–22:00","10:00–22:00","10:00–22:00","10:00–22:00","10:00–22:00","10:00–22:00","10:00–22:00"]},{"id":67,"name":"邦の鐵板燒","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、18:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:00、17:30–21:00","11:30–14:00、18:00–21:00","11:30–14:00、18:00–21:00","11:30–14:00、18:00–21:00","11:30–14:00、18:00–21:00","11:30–14:00、17:30–21:00","11:30–14:00、17:30–21:00"]},{"id":20,"name":"🧈小鵲幸 車輪餅","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–22:00","11:00–22:00"]},{"id":68,"name":"添好運","region":"home","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:00","11:00–21:30","11:00–21:30"]},{"id":21,"name":"🥣豆花","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":154,"name":"🔥陸本木燒肉","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null,"weeklyHours":null},{"id":22,"name":"🍡醬油糰子（Mister Donut","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–21:30","11:00–22:00","11:00–22:00"]},{"id":69,"name":"🦆享鴨","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、17:00–22:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":23,"name":"🥓脆皮五花肉","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":70,"name":"🍩炸甜甜圈","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":24,"name":"🥖牛奶香酥棒/鮮肉包","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":71,"name":"🦆福徠鴨新台式烤鴨Fu DUCK IN","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"10:30–19:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":26,"name":"🌰冊子 九瑞呈祥栗子油飯","region":"carrot","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","","10:00–18:00","10:00–18:00","10:00–18:00","10:00–18:00","10:00–18:00"]},{"id":72,"name":"烤年糕","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":27,"name":"🍩麥圈圈","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":73,"name":"葡萄","region":"home","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":28,"name":"🍟麥當勞","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"open","todayHours":"06:00–00:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":29,"name":"🧋得正 焙栗糰子輕烏龍奶茶","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"10:00–21:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":30,"name":"馬卡龍","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":31,"name":"🥨雙胞胎甜甜圈","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":32,"name":"烤鳥蛋","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":33,"name":"🥪包果 肉蛋起司瀑布","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"09:00–15:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":34,"name":"🍨哈根達斯 焦糖脆脆鬆餅","region":"carrot","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:00–21:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":74,"name":"🍲祇園.禪院壽喜燒專門店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–14:30、17:30–22:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30"]},{"id":124,"name":"🍜中華路刀削麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":75,"name":"🥩上吉燒肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、17:00–23:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00","11:00–14:30、17:00–23:00"]},{"id":76,"name":"🍲橋山.壽喜燒 すき焼き專門店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–14:30、17:30–22:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30","12:00–14:30、17:30–22:30"]},{"id":77,"name":"🥩USHIGORO S. TAIWAN","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:00–23:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–15:00、17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00","12:00–15:00、17:00–23:00"]},{"id":78,"name":"🥩NO CODE TAIPEI","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–14:00、18:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","12:00–14:00、18:00–21:00","12:00–14:00、18:00–21:00","12:00–14:00、18:00–21:00","12:00–14:00、18:00–21:00","12:00–14:00、18:00–21:00",""]},{"id":79,"name":"🥩燒肉中山","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":80,"name":"🍲Kumo 雲くも居酒屋","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–00:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–01:00","17:30–00:00","17:30–00:00","17:30–00:00","17:30–00:00","17:30–01:00","17:30–01:00"]},{"id":81,"name":"🥩燒肉牛匠新 台北春大直店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:30、17:30–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:30、17:30–22:00","11:30–14:30、17:30–22:00","11:30–14:30、17:30–22:00","11:30–14:30、17:30–22:00","11:30–14:30、17:30–22:00","11:30–14:30、17:30–22:00","11:30–14:30、17:30–22:00"]},{"id":82,"name":"🦆典華雅聚 新莊店","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:30、17:30–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30","11:30–14:30、17:30–21:30"]},{"id":83,"name":"🍔Patty Addy Burger","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–21:00","12:00–21:00","12:00–21:00","12:00–21:00","12:00–21:00","12:00–21:00","12:00–21:00"]},{"id":133,"name":"🥟原橋下水餃店","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","","16:00–22:00","16:00–22:00","16:00–22:00","16:00–22:00","16:00–22:00"]},{"id":84,"name":"🍔burnt burger social club","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:30、17:30–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–21:00","11:30–14:30、17:30–20:30","11:30–14:30、17:30–20:30","11:30–14:30、17:30–20:30","11:30–14:30、17:30–20:30","11:30–14:30、17:30–20:30","12:00–21:00"]},{"id":85,"name":"🍕里歐帕朵•花豹吃披薩","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:00、17:30–20:00","","","11:30–13:30、17:30–20:00","11:30–13:30、17:30–20:00","11:30–13:30、17:30–21:30","11:30–14:00、17:30–21:30"]},{"id":135,"name":"☕UNCLE RAY","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–23:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30","17:30–00:00","17:30–00:00"]},{"id":86,"name":"🐮Power Beef","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:00、17:30–21:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30","11:30–14:00、17:30–21:30"]},{"id":87,"name":"青樓中式餐酒館 東坡肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–22:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:30、17:30–22:30","17:30–22:30","17:30–22:30","17:30–22:30","17:30–22:30","17:30–00:00","12:00–14:30、17:30–00:00"]},{"id":137,"name":"🫓原湘蔥抓餅","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–19:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","11:30–19:00","11:30–19:00","11:30–19:00","11:30–19:00","11:30–19:00","11:30–19:00"]},{"id":88,"name":"信宅食堂","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"18:00–00:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","18:00–00:00","18:00–00:00","18:00–00:00","18:00–00:00","18:00–00:00","18:00–00:00"]},{"id":138,"name":"🍘北門炸粿","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["13:30–20:00","","13:30–20:00","13:30–20:00","13:30–20:00","13:30–20:00","13:30–20:00"]},{"id":89,"name":"新北 悟思饗樂私房料理 紅燒肉","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–14:30、18:00–22:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–14:30、18:30–22:30","11:30–14:30、18:00–22:30","11:30–14:30、18:00–22:30","11:30–14:30、18:00–22:30","11:30–14:30、18:00–22:30","11:30–14:30、18:00–22:30","11:30–14:30、18:00–22:30"]},{"id":139,"name":"🍱和味便當","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":90,"name":"🍝Pasta & Co.","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–15:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–15:30、17:00–22:30","11:30–15:30","11:30–15:30、17:00–23:00","11:30–15:30、17:00–23:00","11:30–15:30、17:00–23:30","11:30–15:30、17:00–23:30","11:30–15:30、17:00–23:30"]},{"id":140,"name":"🧆竹蓮肉圓","region":"hsinchu_city","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":null,"weeklyHours":null},{"id":91,"name":"🍛武田咖哩食堂","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:30、18:00–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–15:30、18:00–20:30","11:00–14:30、18:00–19:30","11:00–14:30、18:00–19:30","11:00–14:30、18:00–19:30","11:00–14:30、18:00–19:30","11:00–14:30、18:00–19:30","12:00–15:30、18:00–20:30"]},{"id":141,"name":"🍢臭很大臭豆腐","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"16:00–23:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","16:00–23:00","16:00–23:00","16:00–23:00","16:00–23:00","16:00–23:00","16:00–23:00"]},{"id":92,"name":"🌭怎麼可以吃狗狗 HotDog_NotDo","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":142,"name":"🍛No.10 Nanmen南門壹食","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–19:30","11:30–19:30","11:30–19:30","","11:30–19:30","11:30–19:30","11:30–19:30"]},{"id":93,"name":"好腸 好嚐 香腸&大腸圈 饒河夜市","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–23:00","","17:30–23:00","17:30–23:00","17:30–23:00","18:00–23:00","17:30–23:00"]},{"id":143,"name":"🐷台南吳記滷肉飯","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–14:00、16:30–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–13:30、16:30–20:30","11:00–14:00、16:30–20:30","11:00–14:00、16:30–20:30","11:00–14:00、16:30–20:30","11:00–14:00、16:30–20:30","",""]},{"id":94,"name":"糬到三蘸醬鮮奶麻糬 饒河夜市","region":"taipei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–23:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30","17:30–23:30"]},{"id":144,"name":"🍚小阿姨魯肉飯","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"22:00–03:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","22:00–03:30","22:00–03:30","22:00–03:30","22:00–03:30","22:00–03:30","22:00–03:30"]},{"id":95,"name":"🍱FUGU Japanese Gastropub","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"open","todayHours":"18:00–02:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":145,"name":"🍡榮記客家湯圓","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"08:30–21:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["08:30–21:00","08:30–21:00","08:30–21:00","08:30–21:00","08:30–21:00","08:30–21:00","08:30–21:00"]},{"id":96,"name":"🧀chef 78 雞排","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"14:00–20:00","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":146,"name":"🍮三花田手工豆花","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["13:00–20:30","11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30",""]},{"id":97,"name":"🍝美好年代 珍珠鬆餅","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":"closed","todayHours":"11:30–19:30","hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":147,"name":"🐔金金良雞","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"14:30–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","14:30–19:30","14:30–19:30","14:30–19:30","14:30–19:30","14:30–19:30",""]},{"id":98,"name":"🍔晶華酒店azie WAGYU BURGER HIROKIYA","region":"taipei","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":148,"name":"🫖竹美港式茶餐廳","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:30、17:00–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:30、17:00–20:00","11:00–13:30、17:00–20:30","11:00–13:30、17:00–20:30","11:00–13:30、17:00–20:30","11:00–13:30、17:00–20:30","11:00–13:30、17:00–20:30","11:00–14:30、17:00–20:30"]},{"id":99,"name":"🍔吃尛漢堡STONEXBURGER","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","","16:00–23:00","16:00–23:00","16:00–23:00","16:00–23:00","16:00–23:00"]},{"id":149,"name":"🍔TGI FRIDAYS","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–22:00","11:30–22:00","11:30–22:00","11:30–22:00","11:30–22:00","11:30–22:00","11:00–22:00"]},{"id":100,"name":"🦆大灣區廣州燒臘","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–13:30、17:00–19:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30","11:00–13:30、17:00–19:30",""]},{"id":150,"name":"🥣立晉豆花","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–00:00","","12:00–00:00","12:00–00:00","12:00–00:00","12:00–00:00","12:00–00:00"]},{"id":101,"name":"🌮Torch Tacos 塔可","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":151,"name":"🍗好日食雞","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":102,"name":"🥩燒肉割烹天皇","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:30、18:30–22:00","","","12:00–14:30、18:30–22:00","12:00–14:30、18:30–22:00","12:00–14:30、18:30–22:00","12:00–14:30、18:30–22:00"]},{"id":152,"name":"🍜楊家意麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"10:00–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["10:00–20:30","10:00–20:30","10:00–20:30","10:00–20:30","","10:00–20:30","10:00–20:30"]},{"id":103,"name":"🍧福湯圓冰火湯圓","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":104,"name":"浪町壽喜屋","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–14:00、16:00–21:00","","15:00–21:00","12:00–14:00、16:00–21:00","12:00–14:00、16:00–21:00","12:00–14:00、16:00–21:00","12:00–14:00、16:00–21:00"]},{"id":105,"name":"🌭SUB UP潛艇堡專賣","region":"taichung","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":155,"name":"🐔美樂漢林鹹水雞竹北店","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:00–23:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00","17:00–23:00"]},{"id":106,"name":"🍗JOJO荒唐炸雞","region":"taichung","customRegion":null,"eaten":true,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-13T14:26:56.666000Z","weeklyHours":null},{"id":156,"name":"🌙鹿鼎記深宵夜食","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:30–01:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:30–01:00","17:30–01:00","17:30–01:00","17:30–01:00","17:30–01:00","17:30–02:00","17:30–02:00"]},{"id":107,"name":"宜蘭 🥩燒肉好室","region":"other_tw","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"12:00–15:00、17:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00","12:00–15:00、17:00–22:00"]},{"id":157,"name":"🍜墨竹亭 燃麵本家 竹北博愛","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:30–20:30","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30","11:30–20:30"]},{"id":108,"name":"台南 🍔Bobby and Burger","region":"other_tw","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":158,"name":"🍜麵處成杉・日式拉麵","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:30–13:30、17:00–20:30","","","17:00–20:30","11:30–13:30、17:00–20:30","11:30–13:30、17:00–20:30","11:30–13:30、17:00–20:30"]},{"id":109,"name":"🇭🇰Owl’s Choux Pastry . Patisserie 焦糖燉蛋泡芙","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["15:30–21:00","","15:30–21:00","15:30–21:00","15:30–21:00","15:30–21:00","15:30–21:00"]},{"id":134,"name":"🍗幽靈馬車","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"15:00–00:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["","15:00–00:00","15:00–00:00","15:00–00:00","15:00–00:00","15:00–00:00","15:00–00:00"]},{"id":159,"name":"🍰明白甜點店","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":110,"name":"🇯🇵🍘日式烤仙貝","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":136,"name":"🥐尋蜜可頌鯛魚燒","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":160,"name":"🐮樂客牛肉麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":111,"name":"🇯🇵昼だけうなぎ屋 巨大鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–14:00","","11:00–14:00","11:00–14:00","11:00–14:00","11:00–14:00","11:00–14:00"]},{"id":153,"name":"🥩味、肉舖韓國烤肉","region":"zhubei","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":161,"name":"🍜曾家公園乾麵","region":"hsinchu_city","customRegion":null,"eaten":false,"pinned":false,"openStatus":"open","todayHours":"07:00–19:20","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["07:00–19:20","07:00–19:20","07:00–19:20","07:00–19:20","07:00–19:20","07:00–19:20","07:00–19:20"]},{"id":112,"name":"🇯🇵🍕400°c pizza","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–18:10","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–18:10","11:00–18:10","","11:00–18:10","11:00–18:10","11:00–18:10","11:00–18:10"]},{"id":113,"name":"🇯🇵🍝nou 中目黑","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":114,"name":"🇯🇵🍦DOLCE TACUBO GINZA","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–19:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–19:00","11:00–19:00","11:00–19:00","11:00–19:00","11:00–19:00","11:00–19:00","11:00–19:00"]},{"id":115,"name":"🇯🇵IZUMO Asakusa Yokocho玉子燒鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–22:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00","11:00–22:00"]},{"id":116,"name":"🇯🇵いづも 池袋 居酒屋 鰻魚飯","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":117,"name":"🇯🇵🥩YAKINIKU PONGA SHINSAIBASHI 焼肉ぽんが 心斎橋店","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"17:00–03:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["17:00–03:00","17:00–03:00","17:00–03:00","17:00–03:00","17:00–03:00","17:00–03:00","17:00–03:00"]},{"id":118,"name":"🇯🇵🥪Dekasan三明治","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"11:00–18:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–18:00","11:00–18:00","11:00–18:00","11:00–18:00","11:00–18:00","11:00–18:00","11:00–18:00"]},{"id":119,"name":"🇯🇵🍜燃えよ麺助","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"公休","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["11:00–16:00","","11:00–15:00、18:00–21:00","11:00–15:00、18:00–21:00","11:00–15:00、18:00–21:00","11:00–15:00、18:00–21:00","11:00–15:00、18:00–21:00"]},{"id":120,"name":"🇯🇵🍱京都 いとおかし","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":121,"name":"🇯🇵🥩Yakiniku AGITO HIRAO","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":"closed","todayHours":"15:00–01:00","hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":["18:00–00:00","15:00–01:00","15:00–00:00","","18:00–00:00","18:00–00:00","18:00–00:00"]},{"id":122,"name":"🇹🇭🥓Fran's Sathorn","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null},{"id":123,"name":"🇻🇳🍔Mr.Smash Burger - Bui Vien","region":"abroad","customRegion":null,"eaten":false,"pinned":false,"openStatus":null,"todayHours":null,"hoursCheckedAt":"2026-12-14T01:42:18.000Z","weeklyHours":null}],"groupOrder":["breakfast","carrot","home","xinfeng","zhubei","hsinchu_city","friends","taipei","taichung","other_tw","abroad:HK","abroad:JP","abroad:TH","abroad:VN"],"layout":"tiles","status":{"asOf":"2026-12-14T01:42:18.000Z"}};
 </script>
 <script>
 "use strict";
@@ -800,7 +815,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     return { region: sel, customRegion: null };
   }
 
-  /* ---- 連結：隱藏搜尋名有填就用它；Apple Maps 只用店名、不加縣市 ---- */
+  /* ---- 連結：隱藏搜尋名有填就用它；沒填就用店名＋地點（地點沒填
+     用區域縣市）。Apple Maps 只用店名、不加縣市，地點有填才加地點。 ---- */
   function plainNameText(name) {
     return name.replace(/^[\s\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\uFE0F\u200D]+/u, "").trim();
   }
@@ -809,9 +825,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var shop = plainNameText(shopPart(item));
     var full = plainNameText(displayName(item));
     var city = itemCity(item);
-    var googleQ = encodeURIComponent(((custom || full) + " " + city).trim());
-    var appleQ = encodeURIComponent(custom || shop);
-    var gmapsQ = encodeURIComponent(((custom || shop) + " " + city).trim());
+    var place = (item.location && item.location.trim()) || city;
+    var googleQ = encodeURIComponent(custom || (shop + " " + place).trim());
+    var appleQ = encodeURIComponent(custom || (item.location && item.location.trim()
+      ? shop + " " + item.location.trim() : shop));
+    var gmapsQ = encodeURIComponent(custom || (shop + " " + place).trim());
     var threadsQ = encodeURIComponent(custom || full);
     /* IG 關鍵字搜尋連結開 App 不會真的搜尋，改走 hashtag 頁，
        點開直接出結果，跟 Threads 搜尋一樣。 */
@@ -843,39 +861,73 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var minute = Number((parts.find(function (p) { return p.type === "minute"; }) || {}).value || 0);
     return hour * 60 + minute;
   }
-  function openStateOf(item, nowMinutes) {
-    var hours = item.todayHours && item.todayHours.trim();
-    if (!hours) return "unknown";
-    if (/公休|休息日|今日休息|closed/i.test(hours)) return "closed";
-    if (/24\s*小時|全天營業/.test(hours)) return "open";
+  /* 台北星期幾（0=週日）。營業時間存整週，每天照星期算今天，
+     不會卡在上次查詢那天（例如昨天查的週日時間用到週一）。 */
+  function taipeiWeekday(now) {
+    var day = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Taipei", weekday: "short"
+    }).format(now);
+    return { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[day] || 0;
+  }
+  function taipeiDateKey(now) {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(now);
+  }
+  /* 今天的營業時間：有整週資料照星期拿；只有單日資料時，查的那天
+     不是今天就不用（舊資料不冒充今天），顯示未查到。 */
+  function todayHoursOf(item, weekday, dateKey) {
+    if (Array.isArray(item.weeklyHours) && item.weeklyHours.length === 7) {
+      return item.weeklyHours[weekday] || "公休";
+    }
+    if (item.todayHours && item.hoursCheckedAt &&
+        taipeiDateKey(new Date(item.hoursCheckedAt)) === dateKey) {
+      return item.todayHours;
+    }
+    return null;
+  }
+  function parseRanges(hours) {
     var ranges = [];
     var re = /(\d{1,2}):(\d{2})\s*[–—\-~～至]\s*(\d{1,2}):(\d{2})/g, m;
-    while ((m = re.exec(hours)) !== null) {
+    while ((m = re.exec(hours || "")) !== null) {
       ranges.push({ start: Number(m[1]) * 60 + Number(m[2]), end: Number(m[3]) * 60 + Number(m[4]) });
     }
-    if (ranges.length === 0) {
-      if (item.openStatus === "open") return "open";
-      if (item.openStatus === "closed") return "later";
-      return "unknown";
+    return ranges;
+  }
+  function openStateOf(item, nowMinutes, weekday, dateKey) {
+    /* 昨晚跨夜的時段（17:30–01:00）凌晨還在營業。 */
+    if (Array.isArray(item.weeklyHours) && item.weeklyHours.length === 7) {
+      var yesterday = parseRanges(item.weeklyHours[(weekday + 6) % 7]);
+      for (var y = 0; y < yesterday.length; y++) {
+        if (yesterday[y].end <= yesterday[y].start && yesterday[y].end > 0 &&
+            nowMinutes < yesterday[y].end) return "open";
+      }
     }
+    var hours = todayHoursOf(item, weekday, dateKey);
+    if (!hours) return "unknown";
+    if (/公休|休息日|今日休息|closed/i.test(hours)) return "closed";
+    if (/24\s*小時|全天營業|00:00–24:00/.test(hours)) return "open";
+    var ranges = parseRanges(hours);
+    if (ranges.length === 0) return "unknown";
     for (var i = 0; i < ranges.length; i++) {
       var r = ranges[i];
       var inside = r.end > r.start
         ? nowMinutes >= r.start && nowMinutes < r.end
-        : nowMinutes >= r.start || nowMinutes < r.end;
+        : nowMinutes >= r.start; /* 跨夜：今天這段到半夜，凌晨歸昨天那段 */
       if (inside) return "open";
     }
     if (ranges.some(function (r) { return r.start > nowMinutes; })) return "later";
     return "closed";
   }
-  function hoursLine(item, nowMinutes) {
-    if (!item.todayHours) return null;
-    var state = openStateOf(item, nowMinutes);
-    if (state === "closed" && /公休|休息/.test(item.todayHours)) return "今天公休";
+  function hoursLine(item, nowMinutes, weekday, dateKey) {
+    var hours = todayHoursOf(item, weekday, dateKey);
+    if (!hours) return null;
+    var state = openStateOf(item, nowMinutes, weekday, dateKey);
+    if (state === "closed" && /公休|休息/.test(hours)) return "今天公休";
     var label = state === "open" ? "營業中"
       : state === "later" ? "尚未營業"
       : state === "closed" ? "今天已打烊" : null;
-    return label ? label + " · 今天 " + item.todayHours : "今天 " + item.todayHours;
+    return label ? label + " · 今天 " + hours : "今天 " + hours;
   }
 
   /* ---- 資料：本機儲存（同舊版 key，手機上已存的編輯直接沿用） ---- */
@@ -885,6 +937,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       name: String(it.name || ""),
       food: it.food === undefined ? null : it.food,
       searchName: it.searchName === undefined ? null : it.searchName,
+      location: it.location === undefined ? null : it.location,
       region: String(it.region || "other_tw"),
       customRegion: it.region === "other_tw" ? (it.customRegion || null) : null,
       eaten: !!it.eaten,
@@ -892,6 +945,9 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       pinOrder: typeof it.pinOrder === "number" ? it.pinOrder : null,
       openStatus: it.openStatus || null,
       todayHours: it.todayHours || null,
+      weeklyHours: Array.isArray(it.weeklyHours) && it.weeklyHours.length === 7
+        ? it.weeklyHours.map(function (d) { return typeof d === "string" ? d : ""; })
+        : null,
       hoursCheckedAt: it.hoursCheckedAt || null
     };
   }
@@ -922,6 +978,38 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     });
     return changed;
   }
+  /* 手機上已存的清單也要吃到新查的營業時間：同 id、店名沒改過、
+     種子資料查詢時間比較新時，只換營業時間欄位，吃過／釘選／順序
+     等使用者的編輯都不動。已吃還釘著的，取消釘選回原本分組。 */
+  function mergeSeedHours(d) {
+    var seedById = new Map(SEED_DATA.items.map(function (i) { return [i.id, i]; }));
+    var changed = false;
+    d.items = d.items.map(function (item) {
+      var next = item;
+      if (next.eaten && next.pinned) {
+        next = Object.assign({}, next, { pinned: false });
+        changed = true;
+      }
+      var seed = seedById.get(item.id);
+      if (seed && seed.name === item.name &&
+          (seed.hoursCheckedAt || "") > (item.hoursCheckedAt || "")) {
+        next = Object.assign({}, next, {
+          openStatus: seed.openStatus || null,
+          todayHours: seed.todayHours || null,
+          weeklyHours: Array.isArray(seed.weeklyHours) ? seed.weeklyHours : null,
+          hoursCheckedAt: seed.hoursCheckedAt || null
+        });
+        changed = true;
+      }
+      return next;
+    });
+    var seedAsOf = SEED_DATA.status && SEED_DATA.status.asOf;
+    if (seedAsOf && (!d.status || seedAsOf > d.status.asOf)) {
+      d.status = { asOf: seedAsOf };
+      changed = true;
+    }
+    return changed;
+  }
   function loadData() {
     try {
       var raw = localStorage.getItem(KEY);
@@ -929,7 +1017,9 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         var parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.items)) {
           var stored = normalizeData(parsed);
-          if (repairKnownSplits(stored)) {
+          var repaired = repairKnownSplits(stored);
+          var merged = mergeSeedHours(stored);
+          if (repaired || merged) {
             try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch (e) { /* noop */ }
           }
           return stored;
@@ -949,13 +1039,36 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     showSearch: false,
     notice: "",
     editingId: null,
-    editName: "", editFood: "", editSearchName: "", editRegion: "hsinchu_city", editCustomName: "",
+    editName: "", editFood: "", editSearchName: "", editLocation: "", editRegion: "hsinchu_city", editCustomName: "",
     confirmDeleteId: null,
     showAdd: false,
-    newName: "", newFood: "", newSearchName: "", newRegion: "hsinchu_city", newCustomName: "",
+    newName: "", newFood: "", newSearchName: "", newLocation: "", newRegion: "hsinchu_city", newCustomName: "",
     formError: "",
-    nowMinutes: taipeiMinutes(new Date())
+    nowMinutes: taipeiMinutes(new Date()),
+    weekday: taipeiWeekday(new Date()),
+    dateKey: taipeiDateKey(new Date()),
+    hoursRecheckedAt: null,
+    /* 營業時間查的範圍：釘選必查（開頁就查）；分組點開才查那組，
+       沒點開的不查（日本、香港沒點開就不用）；按「營業時間」才全部查。
+       查過的範圍小點照現在時間算，沒查的停在上次更新那個時間。 */
+    checkedScopes: new Set(["pinned"])
   };
+  function checkScope(scope, stampHeader) {
+    state.checkedScopes.add(scope);
+    if (stampHeader) state.hoursRecheckedAt = new Date().toISOString();
+  }
+  function checkAllScopes(stampHeader) {
+    checkScope("pinned", false);
+    groups().forEach(function (g) { state.checkedScopes.add(g.key); });
+    if (stampHeader) state.hoursRecheckedAt = new Date().toISOString();
+  }
+  function scopeTime(scope) {
+    if (state.checkedScopes.has(scope)) {
+      return { minutes: state.nowMinutes, weekday: state.weekday, dateKey: state.dateKey };
+    }
+    var asOf = data.status && data.status.asOf ? new Date(data.status.asOf) : new Date();
+    return { minutes: taipeiMinutes(asOf), weekday: taipeiWeekday(asOf), dateKey: taipeiDateKey(asOf) };
+  }
 
   function save() {
     try {
@@ -970,7 +1083,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     if (!searching()) return items();
     var q = state.query.trim().toLowerCase();
     return items().filter(function (i) {
-      return (displayName(i) + " " + (i.searchName || "")).toLowerCase().includes(q);
+      return (displayName(i) + " " + (i.searchName || "") + " " + (i.location || "")).toLowerCase().includes(q);
     });
   }
   function pinnedStored() {
@@ -1032,7 +1145,13 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
 
   /* ---- mutations ---- */
   function setEaten(id, eaten) {
-    data.items = items().map(function (i) { return i.id === id ? Object.assign({}, i, { eaten: eaten }) : i; });
+    /* 釘選的吃完就取消釘選，回下面原本分組的位置，不留在📌。 */
+    data.items = items().map(function (i) {
+      if (i.id !== id) return i;
+      var next = Object.assign({}, i, { eaten: eaten });
+      if (eaten) next.pinned = false;
+      return next;
+    });
     save();
   }
   function setPinned(id, pinned) {
@@ -1063,10 +1182,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       name: name,
       food: food,
       searchName: args.searchName || null,
+      location: args.location || null,
       region: args.region,
       customRegion: args.region === "other_tw" ? args.customRegion : null,
       eaten: false, pinned: false, pinOrder: null,
-      openStatus: null, todayHours: null, hoursCheckedAt: null
+      openStatus: null, todayHours: null, weeklyHours: null, hoursCheckedAt: null
     })]);
     save();
   }
@@ -1088,10 +1208,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         (i.customRegion || null) !== customRegion;
       var next = Object.assign({}, i, {
         name: name, food: food, searchName: searchName,
+        location: args.location || null,
         region: args.region, customRegion: customRegion
       });
       if (identityChanged) {
-        next.openStatus = null; next.todayHours = null; next.hoursCheckedAt = null;
+        next.openStatus = null; next.todayHours = null; next.weeklyHours = null; next.hoursCheckedAt = null;
       }
       return next;
     });
@@ -1274,19 +1395,21 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       '<label class="field"><span>店名</span>' +
         '<input data-field="' + prefix + 'Name" value="' + esc(values.name) + '" aria-label="店名"' +
         (autoFocus ? " autofocus" : "") + ">" +
-        '<span class="hint">空格後＝想吃的食物</span></label>' +
+        '</label>' +
       '<label class="field"><span>想吃的食物</span>' +
         '<input data-field="' + prefix + 'Food" value="' + esc(values.food) + '" placeholder="選填" aria-label="想吃的食物"></label>' +
       '<div class="field"><span class="field-label">區域</span>' +
         '<select data-field="' + prefix + 'Region">' + regionOptionsHtml(values.region, groupList) + "</select>" +
         regionExtra + "</div>" +
-      '<label class="field"><span>搜尋名稱</span>' +
+      '<label class="field"><span>地點</span>' +
+        '<input data-field="' + prefix + 'Location" value="' + esc(values.location || "") + '" placeholder="選填" aria-label="地點"></label>' +
+      '<label class="field wide-field"><span>搜尋名稱</span>' +
         '<input data-field="' + prefix + 'SearchName" value="' + esc(values.searchName) + '" placeholder="選填" aria-label="搜尋名稱">' +
-        '<span class="hint">不會顯示在清單上，地圖與社群搜尋會改用這個名稱。</span></label>' +
+        '<span class="hint">不會顯示在清單上。沒填的話，搜尋用店名加地點。</span></label>' +
       "</div>";
   }
 
-  function detailHtml(item, groupList) {
+  function detailHtml(item, groupList, scope) {
     if (state.editingId === item.id) {
       var deleteBtns = state.confirmDeleteId === item.id
         ? '<button type="button" class="btn btn-danger" data-action="delete" data-id="' + item.id + '">確定刪除</button>' +
@@ -1295,15 +1418,17 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       return '<form data-edit-form="' + item.id + '">' +
         fieldsHtml("edit", {
           name: state.editName, food: state.editFood, searchName: state.editSearchName,
+          location: state.editLocation,
           region: state.editRegion, customName: state.editCustomName
-        }, groupList, true) +
+        }, groupList, false) +
         '<div class="form-actions">' +
           '<button type="button" class="btn" data-action="cancel-edit">取消</button>' +
           deleteBtns +
           '<button type="submit" class="btn btn-primary btn-save">儲存</button>' +
         "</div></form>";
     }
-    var hours = hoursLine(item, state.nowMinutes);
+    var t = scopeTime(scope || "pinned");
+    var hours = hoursLine(item, t.minutes, t.weekday, t.dateKey);
     var hoursText = hours || (item.hoursCheckedAt ? "營業時間未查到" : "營業時間尚未查詢");
     var plain = plainNameText(displayName(item));
     var links = linksFor(item).map(function (link) {
@@ -1320,10 +1445,12 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         '<button type="button" class="small-btn" data-action="start-edit" data-id="' + item.id + '"' +
           ' aria-label="編輯 ' + esc(plain) + '" title="編輯">' + icon("pencil", 17) + "</button>" +
       "</span></div>" +
+      (item.location && item.location.trim()
+        ? '<p class="location-line">' + esc(item.location.trim()) + "</p>" : "") +
       '<div class="link-row">' + links + "</div></div>";
   }
 
-  function cardHtml(item, compact, groupList) {
+  function cardHtml(item, compact, groupList, scope) {
     var name = displayName(item);
     var food = foodPart(item);
     var nameSplit = food ? { shop: shopPart(item), food: food } : null;
@@ -1332,7 +1459,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       : textUnits(name);
     var baseSize = !compact ? 18 : nameUnits > 9 ? 13 : nameUnits > 7.5 ? 14 : 15;
     var expanded = state.expandedId === item.id;
-    var meta = OPEN_STATE_META[openStateOf(item, state.nowMinutes)];
+    var t = scopeTime(scope || "pinned");
+    var meta = OPEN_STATE_META[openStateOf(item, t.minutes, t.weekday, t.dateKey)];
     var html = '<li class="card ' + (compact ? "compact" : "wide") +
       (expanded ? " expanded" : "") +
       (item.eaten && !expanded ? " eaten-dim" : "") + '">' +
@@ -1347,25 +1475,25 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
           fitTextHtml(name, baseSize, { clamp: compact && !expanded, parts: nameSplit || { shop: name, food: "" }, struck: item.eaten }) +
         "</button></div>";
     if (!compact && expanded) {
-      html += '<div class="detail-inline">' + detailHtml(item, groupList) + "</div>";
+      html += '<div class="detail-inline">' + detailHtml(item, groupList, scope) + "</div>";
     }
     return html + "</li>";
   }
 
   /* 展開整行出現：兩欄時詳情排在該排卡片下方全寬，右邊不空一塊。 */
-  function itemsHtml(list, groupList) {
+  function itemsHtml(list, groupList, scope) {
     if (layout() !== "tiles") {
       return '<ul class="cards single">' + list.map(function (item) {
-        return cardHtml(item, false, groupList);
+        return cardHtml(item, false, groupList, scope);
       }).join("") + "</ul>";
     }
     var cells = [];
     for (var i = 0; i < list.length; i += 2) {
       var pair = list.slice(i, i + 2);
-      pair.forEach(function (item) { cells.push(cardHtml(item, true, groupList)); });
+      pair.forEach(function (item) { cells.push(cardHtml(item, true, groupList, scope)); });
       var open = pair.find(function (item) { return state.expandedId === item.id; });
       if (open) {
-        cells.push('<li class="detail-panel">' + detailHtml(open, groupList) + "</li>");
+        cells.push('<li class="detail-panel">' + detailHtml(open, groupList, scope) + "</li>");
       }
     }
     return '<ul class="cards">' + cells.join("") + "</ul>";
@@ -1399,8 +1527,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   function renderHeader() {
     var totalUneaten = items().filter(function (i) { return !i.eaten; }).length;
     var totalEaten = items().length - totalUneaten;
-    $("counts").innerHTML = "還沒吃 <b>" + totalUneaten + "</b> 家 · 已吃 " + totalEaten + " 家";
-    var asOf = data.status && data.status.asOf;
+    $("counts").innerHTML = "待吃<b>" + totalUneaten + "</b>·已吃" + totalEaten;
+    var asOf = state.hoursRecheckedAt || (data.status && data.status.asOf);
     var asOfText = "";
     if (asOf) {
       var parts = new Intl.DateTimeFormat("en-GB", {
@@ -1450,6 +1578,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     wrap.innerHTML = '<form class="form-card" id="add-form">' +
       fieldsHtml("new", {
         name: state.newName, food: state.newFood, searchName: state.newSearchName,
+        location: state.newLocation,
         region: state.newRegion, customName: state.newCustomName
       }, groups(), true) +
       (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + "</p>" : "") +
@@ -1471,8 +1600,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         '<button type="button" class="pinned-head" data-action="toggle-pinned"' +
           ' aria-expanded="' + pinnedIsOpen + '" aria-label="' + (state.pinnedOpen ? "收起釘選區" : "展開釘選區") + '">' +
           '<span class="pin-emoji">📌</span>' +
-          '<span class="head-counts"><span>還沒吃 ' + pinned.filter(function (i) { return !i.eaten; }).length +
-          " · 已吃 " + pinned.filter(function (i) { return i.eaten; }).length + "</span>" +
+          '<span class="head-counts">' +
           icon("chevronDown", 18, false, "chev" + (pinnedIsOpen ? " open" : "")) + "</span></button>";
       if (editing()) {
         var stored = pinnedStored();
@@ -1480,7 +1608,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
           return sortRowHtml(item, "pinned", "pinned", stored, index);
         }).join("") + "</ul>";
       } else if (searching() || state.pinnedOpen) {
-        html += '<div class="pinned-body">' + itemsHtml(pinned, groupList) + "</div>";
+        html += '<div class="pinned-body">' + itemsHtml(pinned, groupList, "pinned") + "</div>";
       }
       html += "</section>";
     }
@@ -1509,19 +1637,18 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         if (subs.length <= 1) subs = [];
       }
       var isOpen = searching() || state.openRegions.has(group.key);
+      /* 釘選區不寫數字，分組數字含釘選的，跟上面總數對得起來。 */
       var groupUneaten = items().filter(function (i) {
-        return itemGroupKey(i) === group.key && !i.pinned && !i.eaten;
+        return itemGroupKey(i) === group.key && !i.eaten;
       }).length;
       var groupEaten = items().filter(function (i) {
-        return itemGroupKey(i) === group.key && !i.pinned && i.eaten;
+        return itemGroupKey(i) === group.key && i.eaten;
       }).length;
       var tiles = layout() === "tiles";
       html += '<div class="tile ' + (tiles ? "tiles" : "list") + '" data-sort-container="groups" data-sort-id="' + esc(group.key) + '">' +
         '<button type="button" class="tile-btn" data-action="toggle-region" data-key="' + esc(group.key) + '" aria-expanded="' + isOpen + '">' +
           fitTextHtml(group.label, tiles ? 20 : 24, { cls: "tile-label" }) +
-          '<span class="tile-counts"><span>' +
-            (tiles ? "未吃 " + groupUneaten + " · 已吃 " + groupEaten
-                   : "還沒吃 " + groupUneaten + " · 已吃 " + groupEaten) +
+          '<span class="tile-counts"><span>待吃' + groupUneaten + "·已吃" + groupEaten +
           "</span>" + icon("chevronDown", tiles ? 14 : 18, false, "chev" + (isOpen ? " open" : "")) + "</span>" +
         "</button>";
       if (editing()) {
@@ -1548,10 +1675,10 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
           var subHtml = '<div class="sub">';
           if (sub.city) {
             subHtml += '<p class="sub-head">' + fitTextHtml(sub.city, 16, { cls: "sub-city" }) +
-              '<span class="sub-counts">還沒吃 ' + sub.items.filter(function (i) { return !i.eaten; }).length +
-              " · 已吃 " + sub.items.filter(function (i) { return i.eaten; }).length + "</span></p>";
+              '<span class="sub-counts">待吃' + sub.items.filter(function (i) { return !i.eaten; }).length +
+              "·已吃" + sub.items.filter(function (i) { return i.eaten; }).length + "</span></p>";
           }
-          return subHtml + itemsHtml(sub.items, groupList) + "</div>";
+          return subHtml + itemsHtml(sub.items, groupList, group.key) + "</div>";
         }).join("");
       }
       if (groupItems.length === 0) {
@@ -1581,6 +1708,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     state.editName = shopPart(item);
     state.editFood = foodPart(item);
     state.editSearchName = item.searchName || "";
+    state.editLocation = item.location || "";
     state.editRegion = selectionOf(item);
     state.editCustomName = "";
     state.confirmDeleteId = null;
@@ -1628,9 +1756,15 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       if (nameInput) nameInput.focus();
     }
   });
-  /* 營業時間：依現在時間重算小點（資料是上次更新時查好的）。 */
+  /* 營業時間按鈕：全部查（釘選＋每一組），小點依現在時間重算
+     （整週時間照今天星期算），上次更新也跟著更新。平常點開哪組
+     只查那組，沒點開的不查。 */
   $("hours-btn").addEventListener("click", function () {
-    state.nowMinutes = taipeiMinutes(new Date());
+    var now = new Date();
+    state.nowMinutes = taipeiMinutes(now);
+    state.weekday = taipeiWeekday(now);
+    state.dateKey = taipeiDateKey(now);
+    checkAllScopes(true);
     render();
   });
   function closeSearch() {
@@ -1648,6 +1782,12 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   $("search-clear").addEventListener("click", closeSearch);
   $("search").addEventListener("input", function (e) {
     state.query = e.target.value;
+    /* 搜尋秀出來的組等於點開，查那幾組（釘選本來就必查）。 */
+    if (searching()) {
+      visibleItems().forEach(function (i) {
+        state.checkedScopes.add(i.pinned ? "pinned" : itemGroupKey(i));
+      });
+    }
     render();
   });
   $("search").addEventListener("keydown", function (e) {
@@ -1661,8 +1801,10 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       state.expandedId = null;
       state.editingId = null;
     } else {
+      /* 全部展開＝每一組都點開，全部查。 */
       state.openRegions = new Set(groups().map(function (g) { return g.key; }));
       state.pinnedOpen = true;
+      checkAllScopes(true);
     }
     render();
   });
@@ -1682,11 +1824,12 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var id = Number(el.getAttribute("data-id"));
     if (action === "toggle-pinned") {
       state.pinnedOpen = !state.pinnedOpen;
+      if (state.pinnedOpen) checkScope("pinned", true);
       render();
     } else if (action === "toggle-region") {
       var key = el.getAttribute("data-key");
       if (state.openRegions.has(key)) state.openRegions.delete(key);
-      else state.openRegions.add(key);
+      else { state.openRegions.add(key); checkScope(key, true); }
       render();
     } else if (action === "toggle-expand") {
       state.expandedId = state.expandedId === id ? null : id;
@@ -1694,14 +1837,17 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       renderSections();
     } else if (action === "toggle-pin") {
       var item = findItem(id);
-      if (item) { setPinned(id, !item.pinned); render(); }
+      if (item) {
+        setPinned(id, !item.pinned);
+        if (!item.pinned) checkScope("pinned", true);
+        render();
+      }
     } else if (action === "start-edit") {
       var editItem = findItem(id);
       if (editItem) {
+        /* 按編輯不自動開鍵盤，不一定是要改店名那欄。 */
         startEdit(editItem);
         renderSections();
-        var editInput = document.querySelector('[data-field="editName"]');
-        if (editInput) editInput.focus();
       }
     } else if (action === "cancel-edit") {
       state.editingId = null;
@@ -1775,10 +1921,10 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       var resolved = resolveSelection(state.newRegion, state.newCustomName);
       addItem({
         name: state.newName.trim(), food: state.newFood.trim(),
-        searchName: state.newSearchName.trim(),
+        searchName: state.newSearchName.trim(), location: state.newLocation.trim(),
         region: resolved.region, customRegion: resolved.customRegion
       });
-      state.newName = ""; state.newFood = ""; state.newSearchName = "";
+      state.newName = ""; state.newFood = ""; state.newSearchName = ""; state.newLocation = "";
       state.newCustomName = ""; state.showAdd = false; state.formError = "";
       render();
       renderAddForm();
@@ -1791,7 +1937,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       var resolvedEdit = resolveSelection(state.editRegion, state.editCustomName);
       updateItem({
         id: id, name: state.editName.trim(), food: state.editFood.trim(),
-        searchName: state.editSearchName.trim(),
+        searchName: state.editSearchName.trim(), location: state.editLocation.trim(),
         region: resolvedEdit.region, customRegion: resolvedEdit.customRegion
       });
       state.editingId = null;
@@ -1863,9 +2009,13 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   document.addEventListener("pointercancel", endDrag);
 
   function refreshNow() {
-    var next = taipeiMinutes(new Date());
-    if (next !== state.nowMinutes) {
+    var now = new Date();
+    var next = taipeiMinutes(now);
+    var nextDay = taipeiWeekday(now);
+    if (next !== state.nowMinutes || nextDay !== state.weekday) {
       state.nowMinutes = next;
+      state.weekday = nextDay;
+      state.dateKey = taipeiDateKey(now);
       renderSections();
     }
   }
@@ -1906,17 +2056,17 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     a.download = "eats-backup-" + stamp() + ".json";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-    bkMsg("已匯出 " + data.items.length + " 筆。");
+    bkMsg("已匯出（" + data.items.length + " 筆）。");
   });
   $("bk-copy").addEventListener("click", function () {
     var text = backupText();
-    function done() { bkMsg("備份文字已複製（" + data.items.length + " 筆），貼給助理或存到備忘錄都可以。"); }
+    function done() { bkMsg("已複製（" + data.items.length + " 筆）。"); }
     function fallback() {
       var ta = $("bk-text");
       ta.hidden = false; $("bk-paste-row").hidden = true;
       ta.value = text; ta.focus(); ta.select();
       try { document.execCommand("copy"); done(); }
-      catch (err) { bkMsg("複製失敗，備份文字已顯示在下方，長按全選複製。"); }
+      catch (err) { bkMsg("複製失敗，長按下方文字複製。"); }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, fallback);
@@ -1938,11 +2088,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     } catch (err) {
       pending = null;
       $("bk-confirm").hidden = true;
-      bkMsg("這份備份讀不懂，確認是匯出的 JSON 檔案或完整複製的文字。");
+      bkMsg("這份備份讀不懂。");
       return;
     }
     $("bk-confirm-text").textContent =
-      "備份裡有 " + pending.items.length + " 筆，會覆蓋目前的 " + data.items.length + " 筆。確定還原？";
+      pending.items.length + " 筆覆蓋目前 " + data.items.length + " 筆？";
     $("bk-confirm").hidden = false;
     bkMsg("");
     $("bk-confirm").scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1952,7 +2102,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var f = this.files && this.files[0];
     this.value = "";
     if (!f) return;
-    f.text().then(askRestore, function () { bkMsg("檔案讀取失敗，再試一次。"); });
+    f.text().then(askRestore, function () { bkMsg("檔案讀取失敗。"); });
   });
   $("bk-import-paste").addEventListener("click", function () {
     var ta = $("bk-text");
@@ -1963,13 +2113,13 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   });
   $("bk-paste-go").addEventListener("click", function () {
     var v = $("bk-text").value.trim();
-    if (!v) { bkMsg("先把備份文字貼進去。"); return; }
+    if (!v) { bkMsg("先貼上備份文字。"); return; }
     askRestore(v);
   });
   $("bk-confirm-no").addEventListener("click", function () {
     pending = null;
     $("bk-confirm").hidden = true;
-    bkMsg("已取消，沒有更動。");
+    bkMsg("已取消。");
   });
   $("bk-confirm-yes").addEventListener("click", function () {
     if (!pending) return;
@@ -1977,12 +2127,13 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     pending = null;
     $("bk-confirm").hidden = true;
     state.openRegions = new Set();
+    state.checkedScopes = new Set(["pinned"]);
     state.pinnedOpen = true;
     state.expandedId = null;
     state.editingId = null;
     save();
     render();
-    bkMsg("還原完成（" + data.items.length + " 筆）。");
+    bkMsg("已還原（" + data.items.length + " 筆）。");
   });
 })();
 </script>
