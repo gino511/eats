@@ -51,36 +51,39 @@ ul{list-style:none;margin:0;padding:0}
    下方卡片任何狀態都維持全寬不動。寬版版面（用滿
    寬度、分組與店家多欄）見檔尾媒體查詢。 */
 main{max-width:42rem;margin:0 auto;padding:0 16px 1rem}
-header{--head-r:0px;--safe-r:env(safe-area-inset-right,0px);position:relative;padding:1.25rem 0 .5rem}
-/* 表情列＋待吃／已吃兩行包成一塊，＋鈕以這一塊的高度垂直置中，
-   中心落在兩行之間，不再只對齊表情列。 */
-.head-top{position:relative}
+header{--head-r:0px;position:relative;padding:1.25rem 0 .5rem}
+/* 頁首上半：左邊一組（表情列在上、待吃／已吃在下，兩行都靠左
+   對齊），＋鈕在右邊、以這一組的高度垂直置中。整排右邊內縮
+   --head-r，＋的右緣與下方按鈕列切齊。表情自然間距靠左排，
+   不再拉滿整排跟＋搶位置。 */
+.head-top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-right:var(--head-r)}
+.head-left{min-width:0}
 .add-btn{
-  position:absolute;top:50%;transform:translateY(-50%);right:var(--head-r);width:2.75rem;height:2.75rem;border-radius:999px;
+  flex:none;width:3rem;height:3rem;border-radius:999px;
   background:var(--add-bg);color:var(--add-text);font-size:1.5rem;font-weight:900;line-height:1;
-  box-shadow:0 1px 3px rgba(0,0,0,.1);box-shadow:0 0 0 1px var(--add-ring),0 1px 3px rgba(0,0,0,.1);
+  box-shadow:0 0 0 1px var(--add-ring),0 1px 3px rgba(0,0,0,.1);
   display:flex;align-items:center;justify-content:center;
 }
-.emoji-row{display:flex;align-items:center;padding-right:calc(3.5rem + var(--head-r));font-size:clamp(18px,5.2vw,34px);line-height:1;white-space:nowrap;margin:0}
-.emoji-row span{flex:1;min-width:0;text-align:center}
-.counts{margin:.5rem 0 0;padding-right:calc(3.5rem + var(--head-r));font-size:1rem;color:var(--dim)}
+.emoji-row{display:flex;align-items:center;gap:.16em;font-size:clamp(20px,2.4vw,28px);line-height:1.15;white-space:nowrap;margin:0}
+.emoji-row span{flex:none}
+.counts{margin:.45rem 0 0;font-size:1.0625rem;letter-spacing:.02em;color:var(--dim);white-space:nowrap}
 .counts b{font-weight:900;color:var(--accent)}
 /* 營業時間／搜尋這一排跟著頁首一起收邊（margin-right:--head-r，
-   右緣與＋切齊、避開右邊狀態列，不再超出範圍）；五顆按鈕以
-   space-between 在收邊後的寬度內均勻分散，不再營業時間靠左、
-   其他靠右擠成一團。上次更新固定排在按鈕列下面自己一行（見
-   .hours-status），不夾在按鈕之間把間距撐成左右兩邊。按鈕高度、
-   字級、圖示隨寬度流動並可縮小，收邊後五顆仍排得下一行，
-   寬螢幕到上限就停。 */
-.hours-row{margin-top:.75rem;margin-right:var(--head-r);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3125rem;max-width:100%;--ctl:clamp(2.5rem,11vw,3.375rem);--ctl-font:clamp(.8125rem,3.9vw,1.1875rem)}
+   右緣與＋切齊、避開右邊狀態列）；五顆按鈕按比例填滿收邊後的
+   整排寬度（營業時間最寬、搜尋次之、三顆圖示等寬），間距固定，
+   不再靠 space-between 拉出忽大忽小的空隙，寬螢幕也不散開。
+   上次更新固定排在按鈕列下面自己一行、靠左對齊（見
+   .hours-status），不夾在按鈕之間。 */
+.hours-row{margin-top:1rem;margin-right:var(--head-r);display:flex;flex-wrap:wrap;align-items:center;column-gap:.5rem;row-gap:.45rem;max-width:100%;--ctl:clamp(2.75rem,11vw,3.25rem);--ctl-font:clamp(.875rem,3.8vw,1.125rem)}
 .hours-btn{
-  flex:0 1 auto;min-width:0;height:var(--ctl);border-radius:999px;background:var(--surface);padding:0 .625rem;
+  flex:1.55 1 0;min-width:0;height:var(--ctl);border-radius:999px;background:var(--surface);padding:0 .5rem;
   font-size:var(--ctl-font);font-weight:700;white-space:nowrap;box-shadow:0 0 0 1px var(--border),0 1px 3px rgba(0,0,0,.08);
 }
-.hours-status{order:5;flex-basis:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem;color:var(--dim)}
-@media (min-width:640px){.hours-status{font-size:.75rem}}
+.hours-row .icon-btn{flex:1 1 0;width:auto;max-width:none;height:var(--ctl)}
+.hours-row .search-btn{flex:1.3 1 0}
+.hours-status{order:5;flex-basis:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding-left:.125rem;font-size:.8125rem;color:var(--dim)}
 /* 點開的搜尋輸入列跟頁首同三態：margin-right:--head-r，
-   摺疊窄直式右內縮 44–56px 避開右上時間／狀態、展開橫向
+   摺疊窄直式右內縮 28–38px 避開右上時間／狀態、展開橫向
    小內縮、展開寬直式不內縮；輸入框與清除鈕整排一起收，
    右緣與營業時間列切齊。釘選與卡片不套用、維持全寬。 */
 .search-row{margin-top:.5rem;margin-right:var(--head-r);display:flex;align-items:center;gap:.375rem}
@@ -150,31 +153,34 @@ section.pinned{margin-top:1rem}
 .chev{transition:transform .15s}
 .chev.open{transform:rotate(180deg)}
 .pinned-body{margin-top:.5rem}
-@media (min-width:601px){
-  .emoji-row{font-size:clamp(15px,calc((100vw - 132px)/15.5),34px)}
-}
 /* 頁首右內縮三態（比照機票頁，用寬度＋方向分，視窗／摺疊展開
-   改變時 media query 即時重算、不必重載；系統有回報
-   safe-area-inset-right 時以它加一點間距為準、與固定值取大）：
+   改變時 media query 即時重算、不必重載；不跟
+   safe-area-inset-right 取大，免得系統回報值把頁首又往左拉）：
    1) 摺疊直式（窄、直向）：右上時間／狀態覆蓋頁首，內縮
-      44–56px 避開，五顆按鈕同步縮到正常尺寸排得下一行；
+      28–38px 避開（比照機票頁再往右靠、只留一點間距），
+      五顆按鈕與＋同步右移、仍排得下一行；
    2) 展開橫向（寬、橫向）：狀態在右邊，只小內縮 34–50px，
       盡量往右伸到狀態列之前；
    3) 展開直式（寬、直向）與寬桌面：狀態在上方不擋右邊，
       不內縮、頁首全寬與釘選列／卡片切齊（--head-r 維持 0）。 */
 @media (max-width:599px) and (orientation:portrait){
-  header{--head-r:max(calc(var(--safe-r) + clamp(0px,calc(var(--safe-r) * 999),12px)),clamp(44px,calc(16.5vw - 12px),56px))}
-  .emoji-row{font-size:clamp(15px,calc((100vw - 152px)/12.5),20px)}
-  .hours-row{--ctl:clamp(2.25rem,9.8vw,2.5rem);--ctl-font:clamp(.8125rem,3.6vw,.9375rem)}
-  .icon-btn svg{width:clamp(18px,5vw,20px);height:clamp(18px,5vw,20px)}
+  header{--head-r:clamp(28px,calc(11vw - 14px),38px)}
+  /* 窄直式：左側區塊填滿＋左邊的寬度，12 顆表情在裡面均分、
+     字級依可用寬度縮，完整顯示、不被＋遮住 */
+  .head-left{flex:1;max-width:21.25rem}
+  .emoji-row{font-size:clamp(14px,calc((100vw - 165px)/14.2),20px);gap:0}
+  .emoji-row span{flex:1 1 0;min-width:0;text-align:center}
+  .add-btn{width:2.875rem;height:2.875rem}
+  .hours-row{--ctl:clamp(2.625rem,11vw,3rem);--ctl-font:clamp(.8125rem,3.7vw,1rem)}
+  .icon-btn svg{width:clamp(18px,5vw,22px);height:clamp(18px,5vw,22px)}
 }
 @media (min-width:600px) and (max-width:1100px) and (orientation:landscape){
-  header{--head-r:max(calc(var(--safe-r) + clamp(0px,calc(var(--safe-r) * 999),12px)),clamp(34px,5.5vw,50px))}
+  header{--head-r:clamp(34px,5.5vw,50px)}
 }
 @media (max-width:400px){
-  .hours-row{gap:.25rem}
-  .hours-btn{padding:0 .5rem}
-  .search-btn{padding:0 .4375rem}
+  .hours-row{column-gap:.375rem}
+  .hours-btn{padding:0 .25rem}
+  .search-btn{padding:0 .25rem;gap:.1875rem}
 }
 .groups{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.5rem}
 .tile{
@@ -331,9 +337,11 @@ section.pinned{margin-top:1rem}
 <main>
   <header>
     <div class="head-top">
+      <div class="head-left">
+        <p class="emoji-row" aria-hidden="true" id="emoji-row"></p>
+        <p class="counts" id="counts"></p>
+      </div>
       <button type="button" id="add-btn" class="add-btn" aria-expanded="false" aria-label="新增店家">＋</button>
-      <p class="emoji-row" aria-hidden="true" id="emoji-row"></p>
-      <p class="counts" id="counts"></p>
     </div>
     <!-- 搜尋是營業時間列上的放大鏡圖示＋「搜尋」字，點開才出現下方搜尋欄。 -->
     <div class="hours-row">
