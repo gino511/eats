@@ -309,7 +309,7 @@ section.pinned{margin-top:1rem}
 }
 .bk-msg{font-size:13px;font-weight:700;margin:.75rem 0 0;color:var(--text)}
 .bk-msg:empty{display:none}
-.build-version{font-size:11.5px;color:var(--dim);text-align:center;margin:.75rem 0 0}
+.build-version{font:600 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:var(--dim);text-align:center;margin:.75rem 0 0}
 .bk-confirm{margin-top:.75rem;border:1px solid var(--accent);border-radius:1rem;padding:.875rem}
 .bk-confirm p{color:var(--text);margin-bottom:.625rem}
 
@@ -394,10 +394,10 @@ section.pinned{margin-top:1rem}
 
 <script>
 "use strict";
-// BUILD_VERSION：每次發布／編輯都要更新為該次發布的台北時間（Asia/Taipei），
-// 頁尾備份按鈕下方的小字「版本 YYYY-MM-DD HH:mm」只讀這一個常數。
-const BUILD_VERSION = "2026-12-15 15:44";
-document.getElementById("build-version").textContent = "版本 " + BUILD_VERSION;
+// BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
+// 每次發布／編輯都要把修訂號 +1（例：v1.0.2 → v1.0.3）。
+const BUILD_VERSION = "v1.0.2";
+document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
 // （必勝客 夏威夷披薩 → 店名必勝客、想吃夏威夷披薩；東南漢堡店、客串炸物、
