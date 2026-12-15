@@ -133,13 +133,13 @@ section.pinned{margin-top:1rem}
    改變時 media query 即時重算、不必重載；系統有回報
    safe-area-inset-right 時以它加一點間距為準、與固定值取大）：
    1) 摺疊直式（窄、直向）：右上時間／狀態覆蓋頁首，內縮
-      56–68px 避開，五顆按鈕同步縮到正常尺寸排得下一行；
+      44–56px 避開，五顆按鈕同步縮到正常尺寸排得下一行；
    2) 展開橫向（寬、橫向）：狀態在右邊，只小內縮 34–50px，
       盡量往右伸到狀態列之前；
    3) 展開直式（寬、直向）與寬桌面：狀態在上方不擋右邊，
       不內縮、頁首全寬與釘選列／卡片切齊（--head-r 維持 0）。 */
 @media (max-width:599px) and (orientation:portrait){
-  header{--head-r:max(calc(var(--safe-r) + clamp(0px,calc(var(--safe-r) * 999),12px)),clamp(56px,16.5vw,68px))}
+  header{--head-r:max(calc(var(--safe-r) + clamp(0px,calc(var(--safe-r) * 999),12px)),clamp(44px,calc(16.5vw - 12px),56px))}
   .emoji-row{font-size:clamp(15px,calc((100vw - 152px)/12.5),20px)}
   .hours-row{--ctl:clamp(2.25rem,9.8vw,2.5rem);--ctl-font:clamp(.8125rem,3.6vw,.9375rem)}
   .icon-btn svg{width:clamp(18px,5vw,20px);height:clamp(18px,5vw,20px)}
