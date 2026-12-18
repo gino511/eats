@@ -228,19 +228,25 @@ section.pinned{margin-top:1rem}
 .card.compact input[type="checkbox"]{width:1.5rem;height:1.5rem}
 .card.wide input[type="checkbox"]{width:1.75rem;height:1.75rem}
 .name-btn{flex:1;min-width:0;text-align:left;position:relative}
-/* 地點小灰標：只要地點有填，收合卡片店名右下角顯示（其他台灣的
-   縣市、家屋的新豐等都一樣）；絕對定位掛在店名鈕下方右緣，不遮
-   店名／勾選框／右上營業小點，卡片底部預留一排高度容納它。
-   展開時不顯示（詳情裡有地點那行），也不預留高度。 */
-.card.compact.has-location{padding-bottom:calc(.625rem + 1.375rem)}
-.card.wide.has-location{padding-bottom:calc(.75rem + 1.375rem)}
-.loc-badge{
+/* 收合卡片店名右下角的小標列：地點灰標（只要地點有填就顯示，
+   其他台灣的縣市、家屋的新豐等都一樣），有訂餐／訂位連結的
+   再加一顆綠色「先訂餐」標，掃清單就看得出哪家可以先訂。
+   絕對定位掛在店名鈕下方右緣，不遮店名／勾選框／右上營業
+   小點，卡片底部預留一排高度容納它。展開時不顯示（詳情裡有
+   地點那行和訂餐鈕），也不預留高度。 */
+.card.compact.has-badges{padding-bottom:calc(.625rem + 1.375rem)}
+.card.wide.has-badges{padding-bottom:calc(.75rem + 1.375rem)}
+.card-badges{
   position:absolute;right:0;top:calc(100% + .25rem);z-index:5;
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  background:var(--badge-bg);color:var(--badge-text);
+  display:flex;justify-content:flex-end;gap:.25rem;max-width:100%;
+}
+.loc-badge,.order-badge{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-size:10.5px;font-weight:700;line-height:1.35;letter-spacing:.02em;
   padding:.125rem .4375rem;border-radius:999px;
 }
+.loc-badge{min-width:0;background:var(--badge-bg);color:var(--badge-text)}
+.order-badge{flex:none;background:var(--add-bg);color:var(--add-text)}
 .fit-text{display:block;font-weight:700;line-height:1.375;overflow-wrap:break-word}
 .fit-text .line{display:block;white-space:nowrap}
 .fit-text .chunk{white-space:nowrap}
@@ -261,6 +267,16 @@ section.pinned{margin-top:1rem}
   box-shadow:0 0 0 1px var(--border);display:flex;align-items:center;justify-content:center;
 }
 .small-btn.pinned-on{background:var(--group-bg);color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.note-line{margin:.5rem 0 0;font-size:.875rem;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.note-line .note-label{font-weight:900;color:var(--dim);margin-right:.375rem}
+/* 訂餐／訂位鈕：有填連結才出現，整排寬、綠色，排在五顆連結圖標上方，
+   點開店家第一眼就按得到，不用先去 Google 搜。 */
+.order-btn{
+  margin-top:.625rem;height:3rem;border-radius:1rem;background:var(--add-bg);color:var(--add-text);
+  box-shadow:0 0 0 1px var(--add-ring),0 1px 3px rgba(0,0,0,.08);
+  display:flex;align-items:center;justify-content:center;gap:.375rem;
+  font-size:1rem;font-weight:900;text-decoration:none;
+}
 .link-row{margin-top:.625rem;display:flex;gap:.5rem}
 .link-btn{
   height:3rem;flex:1;min-width:0;border-radius:1rem;background:var(--surface-alt);
@@ -396,7 +412,7 @@ section.pinned{margin-top:1rem}
 "use strict";
 // BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
 // 每次發布／編輯都要把修訂號 +1（例：v1.3.6 → v1.3.7）。
-const BUILD_VERSION = "v1.3.7";
+const BUILD_VERSION = "v1.3.8";
 document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
@@ -1324,6 +1340,23 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     return label ? label + " · 今天 " + hours : "今天 " + hours;
   }
 
+  /* 訂餐／訂位連結：貼完整網址或只貼網域都可以（沒打 https://
+     自動補上）；只收 http／https，其他開頭（javascript: 之類）
+     當沒填，不讓它變成可點的連結。回傳 null＝空白或看不懂，
+     表單送出時另外分辨空白和打錯。 */
+  function normalizeOrderUrl(raw) {
+    var t = String(raw || "").trim();
+    if (!t) return null;
+    if (/^https?:\/\//i.test(t)) { /* 照貼的用 */ }
+    else if (/^[a-z][a-z0-9+.-]*:/i.test(t) && !/^[^\s/:]+:\d+(\/|$)/.test(t)) return null;
+    else t = "https://" + t;
+    try {
+      var u = new URL(t);
+      if ((u.protocol !== "http:" && u.protocol !== "https:") || !u.hostname.includes(".")) return null;
+      return u.href;
+    } catch (e) { return null; }
+  }
+
   /* ---- 資料：本機儲存（同舊版 key，手機上已存的編輯直接沿用） ---- */
   function normalizeItem(it) {
     return {
@@ -1332,6 +1365,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       food: it.food === undefined ? null : it.food,
       searchName: it.searchName === undefined ? null : it.searchName,
       location: it.location === undefined ? null : it.location,
+      orderUrl: normalizeOrderUrl(it.orderUrl),
+      note: typeof it.note === "string" && it.note.trim() ? it.note : null,
       manualHours: typeof it.manualHours === "string" ? it.manualHours : null,
       region: String(it.region || "other_tw"),
       customRegion: it.region === "other_tw" ? (it.customRegion || null) : null,
@@ -1436,10 +1471,10 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     showSearch: false,
     notice: "",
     editingId: null,
-    editName: "", editFood: "", editSearchName: "", editLocation: "", editManualHours: "", editRegion: "hsinchu_city", editCustomName: "",
+    editName: "", editFood: "", editSearchName: "", editLocation: "", editOrderUrl: "", editNote: "", editManualHours: "", editRegion: "hsinchu_city", editCustomName: "",
     confirmDeleteId: null,
     showAdd: false,
-    newName: "", newFood: "", newSearchName: "", newLocation: "", newManualHours: "", newRegion: "hsinchu_city", newCustomName: "",
+    newName: "", newFood: "", newSearchName: "", newLocation: "", newOrderUrl: "", newNote: "", newManualHours: "", newRegion: "hsinchu_city", newCustomName: "",
     formError: "",
     nowMinutes: taipeiMinutes(new Date()),
     weekday: taipeiWeekday(new Date()),
@@ -1497,7 +1532,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var q = state.query.trim().toLowerCase();
     return items().filter(function (i) {
       var statusLabel = OPEN_STATE_META[openStateOf(i, state.nowMinutes, state.weekday, state.dateKey)].label;
-      return (displayName(i) + " " + (i.searchName || "") + " " + (i.location || "") + " " + statusLabel).toLowerCase().includes(q);
+      return (displayName(i) + " " + (i.searchName || "") + " " + (i.location || "") + " " +
+        (i.note || "") + (i.orderUrl ? " 先訂餐 訂餐 點餐 訂位" : "") + " " + statusLabel).toLowerCase().includes(q);
     });
   }
   function pinnedStored() {
@@ -1597,6 +1633,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       food: food,
       searchName: args.searchName || null,
       location: args.location || null,
+      orderUrl: normalizeOrderUrl(args.orderUrl),
+      note: args.note || null,
       manualHours: args.manualHours || null,
       region: args.region,
       customRegion: args.region === "other_tw" ? args.customRegion : null,
@@ -1627,7 +1665,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         (i.customRegion || null) !== customRegion;
       var next = Object.assign({}, i, {
         name: name, food: food, searchName: searchName,
-        location: location, manualHours: args.manualHours || null,
+        location: location, orderUrl: normalizeOrderUrl(args.orderUrl),
+        note: args.note || null, manualHours: args.manualHours || null,
         region: args.region, customRegion: customRegion
       });
       if (identityChanged) {
@@ -1779,7 +1818,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     document.querySelectorAll("[data-fit-text]").forEach(fitOne);
   }
 
-  /* ---- fields（兩欄：店名|想吃的食物、區域|地點、搜尋名稱|營業時間） ---- */
+  /* ---- fields（兩欄：店名|想吃的食物、區域|地點，
+     訂餐／訂位連結、備註、搜尋名稱、營業時間各占整排） ---- */
   function regionOptionsHtml(selected, groupList) {
     var options = [];
     groupList.forEach(function (g) {
@@ -1823,6 +1863,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         regionExtra + "</div>" +
       '<label class="field"><span>地點</span>' +
         '<input data-field="' + prefix + 'Location" value="' + esc(values.location || "") + '" placeholder="選填" aria-label="地點"></label>' +
+      '<label class="field wide-field"><span>訂餐／訂位連結</span>' +
+        '<input type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" data-field="' + prefix + 'OrderUrl" value="' + esc(values.orderUrl || "") + '" placeholder="選填" aria-label="訂餐／訂位連結">' +
+        '<span class="hint">可以先訂餐、點餐或訂位的店貼網址，點開店家就能按。</span></label>' +
+      '<label class="field wide-field"><span>備註</span>' +
+        '<input data-field="' + prefix + 'Note" value="' + esc(values.note || "") + '" placeholder="選填" aria-label="備註"></label>' +
       '<label class="field wide-field"><span>搜尋名稱</span>' +
         '<input data-field="' + prefix + 'SearchName" value="' + esc(values.searchName) + '" placeholder="選填" aria-label="搜尋名稱">' +
         '<span class="hint">不顯示，搜尋用這個；沒填用店名＋地點。</span></label>' +
@@ -1844,7 +1889,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       return '<form data-edit-form="' + item.id + '">' +
         fieldsHtml("edit", {
           name: state.editName, food: state.editFood, searchName: state.editSearchName,
-          location: state.editLocation, manualHours: state.editManualHours,
+          location: state.editLocation, orderUrl: state.editOrderUrl, note: state.editNote,
+          manualHours: state.editManualHours,
           region: state.editRegion, customName: state.editCustomName
         }, groupList) +
         '<div class="form-actions">' +
@@ -1873,6 +1919,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       "</span></div>" +
       (item.location && item.location.trim()
         ? '<p class="location-line">' + esc(item.location.trim()) + "</p>" : "") +
+      (item.note && item.note.trim()
+        ? '<p class="note-line"><span class="note-label">備註</span>' + esc(item.note.trim()) + "</p>" : "") +
+      (item.orderUrl
+        ? '<a class="order-btn" href="' + esc(item.orderUrl) + '" target="_blank" rel="noreferrer" ' +
+          'aria-label="先訂餐／點餐 ' + esc(plain) + '">先訂餐／點餐 ↗</a>' : "") +
       '<div class="link-row">' + links + "</div></div>";
   }
 
@@ -1886,10 +1937,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     var baseSize = !compact ? 18 : nameUnits > 9 ? 13 : nameUnits > 7.5 ? 14 : 15;
     var expanded = state.expandedId === item.id;
     var loc = !expanded && item.location ? String(item.location).trim() : "";
+    var canOrder = !expanded && !!item.orderUrl;
     var t = scopeTime(scope || "pinned");
     var meta = OPEN_STATE_META[openStateOf(item, t.minutes, t.weekday, t.dateKey)];
     var html = '<li class="card ' + (compact ? "compact" : "wide") +
-      (loc ? " has-location" : "") +
+      (loc || canOrder ? " has-badges" : "") +
       (expanded ? " expanded" : "") +
       (item.eaten && !expanded ? " eaten-dim" : "") + '">' +
       (item.eaten ? "" :
@@ -1907,7 +1959,11 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
         '<button type="button" class="name-btn" data-action="toggle-expand" data-id="' + item.id + '"' +
           ' aria-expanded="' + expanded + '">' +
           fitTextHtml(name, baseSize, { clamp: compact && !expanded, parts: nameSplit || { shop: name, food: "" }, struck: item.eaten }) +
-          (loc ? '<span class="loc-badge">' + esc(loc) + "</span>" : "") +
+          (loc || canOrder
+            ? '<span class="card-badges">' +
+              (canOrder ? '<span class="order-badge">先訂餐</span>' : "") +
+              (loc ? '<span class="loc-badge">' + esc(loc) + "</span>" : "") +
+              "</span>" : "") +
         "</button></div>";
     if (!compact && expanded) {
       html += '<div class="detail-inline">' + detailHtml(item, groupList, scope) + "</div>";
@@ -2020,7 +2076,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     wrap.innerHTML = '<form class="form-card" id="add-form">' +
       fieldsHtml("new", {
         name: state.newName, food: state.newFood, searchName: state.newSearchName,
-        location: state.newLocation, manualHours: state.newManualHours,
+        location: state.newLocation, orderUrl: state.newOrderUrl, note: state.newNote,
+        manualHours: state.newManualHours,
         region: state.newRegion, customName: state.newCustomName
       }, groups()) +
       (state.formError ? '<p class="form-error" role="alert">' + esc(state.formError) + "</p>" : "") +
@@ -2140,6 +2197,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     state.editFood = foodPart(item);
     state.editSearchName = item.searchName || "";
     state.editLocation = item.location || "";
+    state.editOrderUrl = item.orderUrl || "";
+    state.editNote = item.note || "";
     state.editManualHours = item.manualHours || "";
     state.editRegion = selectionOf(item);
     state.editCustomName = "";
@@ -2368,14 +2427,19 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       if (state.newRegion === NEW_COUNTY && !state.newCustomName.trim()) {
         state.formError = "先填新的縣市名稱。"; renderAddForm(); return;
       }
+      if (state.newOrderUrl.trim() && !normalizeOrderUrl(state.newOrderUrl)) {
+        state.formError = "訂餐／訂位連結看不懂，貼完整網址。"; renderAddForm(); return;
+      }
       var resolved = resolveSelection(state.newRegion, state.newCustomName);
       addItem({
         name: state.newName.trim(), food: state.newFood.trim(),
         searchName: state.newSearchName.trim(), location: state.newLocation.trim(),
+        orderUrl: state.newOrderUrl.trim(), note: state.newNote.trim(),
         manualHours: state.newManualHours.trim(),
         region: resolved.region, customRegion: resolved.customRegion
       });
       state.newName = ""; state.newFood = ""; state.newSearchName = ""; state.newLocation = "";
+      state.newOrderUrl = ""; state.newNote = "";
       state.newManualHours = "";
       state.newCustomName = ""; state.showAdd = false; state.formError = "";
       render();
@@ -2386,10 +2450,14 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       if (state.editRegion === NEW_COUNTY && !state.editCustomName.trim()) {
         state.notice = "先填新的縣市名稱。"; renderHeader(); return;
       }
+      if (state.editOrderUrl.trim() && !normalizeOrderUrl(state.editOrderUrl)) {
+        state.notice = "訂餐／訂位連結看不懂，貼完整網址。"; renderHeader(); return;
+      }
       var resolvedEdit = resolveSelection(state.editRegion, state.editCustomName);
       updateItem({
         id: id, name: state.editName.trim(), food: state.editFood.trim(),
         searchName: state.editSearchName.trim(), location: state.editLocation.trim(),
+        orderUrl: state.editOrderUrl.trim(), note: state.editNote.trim(),
         manualHours: state.editManualHours.trim(),
         region: resolvedEdit.region, customRegion: resolvedEdit.customRegion
       });
