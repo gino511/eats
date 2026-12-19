@@ -353,7 +353,7 @@ section.pinned{margin-top:1rem}
   .cards{grid-template-columns:repeat(5,1fr)}
 }
 </style>
-<style>html,body{overflow-x:hidden;overflow-x:clip}/* 左右 safe-area：只在橫向（瀏海／狀態在側邊）補，折疊與展開直向維持原頁首避讓、不整頁縮 */@media (orientation:landscape) and (max-width:600px){main,#backup-panel{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}@media (orientation:landscape) and (min-width:601px){main,#backup-panel{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}}</style></head>
+<style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style></head>
 <body>
 <div class="safe-top" aria-hidden="true"></div>
 <main>
@@ -421,7 +421,7 @@ section.pinned{margin-top:1rem}
 "use strict";
 // BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
 // 每次發布／編輯都要把修訂號 +1（例：v1.3.6 → v1.3.7）。
-const BUILD_VERSION = "v1.3.10";
+const BUILD_VERSION = "v1.3.11";
 document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
