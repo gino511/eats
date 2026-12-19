@@ -164,7 +164,7 @@ section.pinned{margin-top:1rem}
    3) 展開直式（寬、直向）與寬桌面：狀態在上方不擋右邊，
       不內縮、頁首全寬與釘選列／卡片切齊（--head-r 維持 0）。 */
 @media (max-width:599px) and (orientation:portrait){
-  header{--head-r:clamp(52px,calc(16vw - 12px),72px)}
+  header{--head-r:0px}
   /* 窄直式：左側區塊填滿＋左邊的寬度，12 顆表情在裡面均分、
      字級依可用寬度縮，完整顯示、不被＋遮住 */
   .head-left{flex:1;max-width:21.25rem}
@@ -175,7 +175,7 @@ section.pinned{margin-top:1rem}
   .icon-btn svg{width:clamp(18px,5vw,22px);height:clamp(18px,5vw,22px)}
 }
 @media (min-width:600px) and (max-width:1100px) and (orientation:landscape){
-  header{--head-r:clamp(64px,8vw,88px)}
+  header{--head-r:0px}
 }
 @media (max-width:400px){
   .hours-row{column-gap:.375rem}
@@ -421,7 +421,7 @@ section.pinned{margin-top:1rem}
 "use strict";
 // BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
 // 每次發布／編輯都要把修訂號 +1（例：v1.3.6 → v1.3.7）。
-const BUILD_VERSION = "v1.3.11";
+const BUILD_VERSION = "v1.3.12";
 document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
