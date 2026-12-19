@@ -1,0 +1,22 @@
+{
+  "name": "想吃清單",
+  "short_name": "想吃清單",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3ece2",
+  "theme_color": "#f3ece2",
+  "icons": [
+    {
+      "src": "icon512.png?v=1.3.14",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon180.png?v=1.3.14",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
