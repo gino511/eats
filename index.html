@@ -213,7 +213,7 @@ section.pinned{margin-top:1rem}
 .card.compact{display:flex;flex-direction:column;border-radius:1rem;padding:.625rem .75rem}
 .card.wide{border-radius:1.5rem;padding:.75rem 1rem}
 .card.expanded{box-shadow:0 0 0 2px var(--accent)}
-.card.eaten-dim{opacity:.45;filter:saturate(.5)}
+.card.eaten-dim .name-btn,.card.eaten-dim .card-badges{opacity:.45}
 .dot{
   position:absolute;top:6px;right:6px;z-index:10;width:14px;height:14px;border-radius:999px;
   box-shadow:0 0 0 2px var(--surface);
@@ -224,7 +224,9 @@ section.pinned{margin-top:1rem}
 .card-row{display:flex;flex:1;align-items:center;padding-right:.75rem}
 .card.compact .card-row{gap:.5rem}
 .card.wide .card-row{gap:.75rem}
-.card-row input[type="checkbox"]{flex-shrink:0;accent-color:#d92b1f;margin:0;cursor:pointer}
+.card-row input[type="checkbox"]{flex-shrink:0;appearance:none;-webkit-appearance:none;position:relative;margin:0;cursor:pointer;background:var(--surface);border:2px solid #d92b1f;border-radius:.45rem;opacity:1;filter:none}
+.card-row input[type="checkbox"]:checked{background:#d92b1f;border-color:#d92b1f}
+.card-row input[type="checkbox"]:checked::after{content:"\2713";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem;font-weight:900;line-height:1}
 .card.compact input[type="checkbox"]{width:1.5rem;height:1.5rem}
 .card.wide input[type="checkbox"]{width:1.75rem;height:1.75rem}
 .name-btn{flex:1;min-width:0;text-align:left;position:relative}
@@ -353,7 +355,17 @@ section.pinned{margin-top:1rem}
   .cards{grid-template-columns:repeat(5,1fr)}
 }
 </style>
-<style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style></head>
+<style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style>
+<style>
+/* 右側直向液態玻璃側邊欄：營業時間/搜尋/新增等控制 */
+.hours-row{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));top:auto;transform:none;z-index:60;margin:0;width:3.5rem;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:.5rem;padding:.6rem .35rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.14)}
+.hours-row .hours-btn,.hours-row .icon-btn,.hours-row .search-btn{flex:none;width:2.75rem;height:2.75rem;max-width:2.75rem;padding:0;border-radius:999px;background:transparent;box-shadow:none;font-size:.72rem}
+.hours-btn{writing-mode:vertical-rl;letter-spacing:.12em}
+.search-btn{flex-direction:column;gap:0}
+.hours-status{display:none}
+.hours-row .add-btn{position:static;flex:none;width:2.75rem;height:2.75rem;background:color-mix(in srgb,var(--add-bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+.search-row{position:fixed;right:calc(4.5rem + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));top:auto;transform:none;z-index:61;width:min(70vw,20rem);margin:0;padding:.4rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 65%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.14)}
+</style></head>
 <body>
 <div class="safe-top" aria-hidden="true"></div>
 <main>
@@ -363,10 +375,10 @@ section.pinned{margin-top:1rem}
         <p class="emoji-row" aria-hidden="true" id="emoji-row"></p>
         <p class="counts" id="counts"></p>
       </div>
-      <button type="button" id="add-btn" class="add-btn" aria-expanded="false" aria-label="新增店家">＋</button>
     </div>
     <!-- 搜尋是營業時間列上的放大鏡圖示＋「搜尋」字，點開才出現下方搜尋欄。 -->
     <div class="hours-row">
+      <button type="button" id="add-btn" class="add-btn" aria-expanded="false" aria-label="新增店家">＋</button>
       <button type="button" id="hours-btn" class="hours-btn">營業時間</button>
       <span class="hours-status" id="hours-status"></span>
       <button type="button" id="search-btn" class="icon-btn search-btn" aria-expanded="false" aria-label="搜尋店名" title="搜尋"></button>
@@ -1477,23 +1489,32 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     }
     return changed;
   }
+  var loadParseFailed = false;
   function loadData() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { /* noop */ }
+    if (!raw) return normalizeData(JSON.parse(JSON.stringify(SEED_DATA)));
     try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.items)) {
-          var stored = normalizeData(parsed);
-          var repaired = repairKnownSplits(stored);
-          var merged = mergeSeedHours(stored);
-          if (repaired || merged) {
-            try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch (e) { /* noop */ }
-          }
-          return stored;
-        }
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items)) throw new Error("bad-data");
+      var stored = normalizeData(parsed);
+      var repaired = repairKnownSplits(stored);
+      var merged = mergeSeedHours(stored);
+      if (repaired || merged) {
+        try { localStorage.setItem(KEY, JSON.stringify(stored)); } catch (e) { /* noop */ }
       }
-    } catch (e) { /* fall through to seed */ }
-    return normalizeData(JSON.parse(JSON.stringify(SEED_DATA)));
+      return stored;
+    } catch (e) {
+      /* 解析失敗：先把原始內容備份到 KEY-backup-raw（已有備份不覆蓋），
+         並擋下之後的 save，避免種子資料覆蓋掉原本的 KEY。 */
+      loadParseFailed = true;
+      try {
+        if (!localStorage.getItem(KEY + "-backup-raw")) {
+          localStorage.setItem(KEY + "-backup-raw", raw);
+        }
+      } catch (e2) { /* noop */ }
+      return normalizeData(JSON.parse(JSON.stringify(SEED_DATA)));
+    }
   }
 
   var data = loadData();
@@ -1554,6 +1575,10 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   }
 
   function save() {
+    if (loadParseFailed) {
+      state.notice = "原本的資料讀不懂，已備份原始內容，不會覆蓋。請先匯入備份還原。";
+      return;
+    }
     try {
       localStorage.setItem(KEY, JSON.stringify(data));
       try { localStorage.setItem(KEY + "-dirty", "1"); } catch (e2) {}
@@ -1657,7 +1682,8 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     save();
   }
   function addItem(args) {
-    var id = items().reduce(function (mx, i) { return Math.max(mx, i.id); }, 0) + 1;
+    var id = Date.now();
+    while (items().some(function (i) { return i.id === id; })) id++;
     var name = stripGroupMarker(args.name, args.region);
     var food = args.food || "";
     if (!food) {
@@ -2726,6 +2752,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
   $("bk-confirm-yes").addEventListener("click", function () {
     if (!pending) return;
     data = pending;
+    loadParseFailed = false;
     pending = null;
     $("bk-confirm").hidden = true;
     state.openRegions = new Set();
