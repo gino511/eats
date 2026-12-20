@@ -1422,6 +1422,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       region: String(it.region || "other_tw"),
       customRegion: it.region === "other_tw" ? (it.customRegion || null) : null,
       eaten: !!it.eaten,
+      eatenAt: typeof it.eatenAt === "number" && isFinite(it.eatenAt) ? it.eatenAt : null,
       pinned: !!it.pinned,
       pinOrder: typeof it.pinOrder === "number" ? it.pinOrder : null,
       openStatus: it.openStatus || null,
@@ -1609,10 +1610,22 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       return av - bv;
     });
   }
+  /* 已吃照勾選先後排（eatenAt 由舊到新）；舊資料沒有時間戳的
+     排在有時間戳之前、彼此保持原順序（sort 穩定）。 */
+  function eatenOrdered(list) {
+    return list.filter(function (i) { return i.eaten; }).sort(function (a, b) {
+      var av = typeof a.eatenAt === "number" ? a.eatenAt : null;
+      var bv = typeof b.eatenAt === "number" ? b.eatenAt : null;
+      if (av === null && bv === null) return 0;
+      if (av === null) return -1;
+      if (bv === null) return 1;
+      return av - bv;
+    });
+  }
   function pinnedOrdered() {
     var stored = pinnedStored();
     return stored.filter(function (i) { return !i.eaten; })
-      .concat(stored.filter(function (i) { return i.eaten; }));
+      .concat(eatenOrdered(stored));
   }
   function groups() {
     function byKey(key) {
@@ -1664,7 +1677,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     /* 釘選的吃完就取消釘選，回下面原本分組的位置，不留在📌。 */
     data.items = items().map(function (i) {
       if (i.id !== id) return i;
-      var next = Object.assign({}, i, { eaten: eaten });
+      var next = Object.assign({}, i, { eaten: eaten, eatenAt: eaten ? Date.now() : null });
       if (eaten) next.pinned = false;
       return next;
     });
@@ -1705,7 +1718,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       manualHours: args.manualHours || null,
       region: args.region,
       customRegion: args.region === "other_tw" ? args.customRegion : null,
-      eaten: false, pinned: false, pinOrder: null,
+      eaten: false, eatenAt: null, pinned: false, pinOrder: null,
       openStatus: null, businessStatus: null, todayHours: null, weeklyHours: null, hoursCheckedAt: null
     })]);
     save();
@@ -2186,7 +2199,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
       });
       if (searching() && groupItems.length === 0) return;
       var ordered = groupItems.filter(function (i) { return !i.eaten; })
-        .concat(groupItems.filter(function (i) { return i.eaten; }));
+        .concat(eatenOrdered(groupItems));
       var subs = [];
       if (!editing() && group.key.startsWith("abroad:")) {
         var byCity = new Map();
