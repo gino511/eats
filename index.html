@@ -353,18 +353,7 @@ section.pinned{margin-top:1rem}
   .cards{grid-template-columns:repeat(5,1fr)}
 }
 </style>
-<style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style>
-<style>
-/* 右側直向液態玻璃側邊欄：營業時間/搜尋/新增等控制 */
-.hours-row{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:60;margin:0;width:3.5rem;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:.5rem;padding:.6rem .35rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.14)}
-.hours-row .hours-btn,.hours-row .icon-btn,.hours-row .search-btn{flex:none;width:2.75rem;height:2.75rem;max-width:2.75rem;padding:0;border-radius:999px;background:transparent;box-shadow:none;font-size:.72rem}
-.hours-btn{writing-mode:vertical-rl;letter-spacing:.12em}
-.search-btn{flex-direction:column;gap:0}
-.hours-status{display:none}
-.add-btn{position:fixed;right:12px;top:calc(50% - 11.5rem);z-index:61;width:2.75rem;height:2.75rem;background:color-mix(in srgb,var(--add-bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
-.search-row{position:fixed;right:4.5rem;top:50%;transform:translateY(-50%);z-index:61;width:min(70vw,20rem);margin:0;padding:.4rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 65%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.14)}
-main{padding-right:4.25rem}
-</style></head>
+<style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style></head>
 <body>
 <div class="safe-top" aria-hidden="true"></div>
 <main>
@@ -432,7 +421,7 @@ main{padding-right:4.25rem}
 "use strict";
 // BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
 // 每次發布／編輯都要把修訂號 +1（例：v1.3.6 → v1.3.7）。
-const BUILD_VERSION = "v1.3.19";
+const BUILD_VERSION = "v1.3.20";
 document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
