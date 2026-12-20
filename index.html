@@ -358,11 +358,11 @@ section.pinned{margin-top:1rem}
 <style>html,body{overflow-x:hidden;overflow-x:clip}/* safe-area：直向橫向都加，body 四邊 */body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-top:env(safe-area-inset-top);padding-bottom:max(env(safe-area-inset-bottom),var(--bottom-padding,0px))}.safe-top{height:0}main,#backup-panel{padding-left:0;padding-right:0}</style>
 <style>
 /* 右側直向液態玻璃側邊欄：營業時間/搜尋/新增等控制 */
-.side-actions{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));top:auto;transform:none;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:.6rem}
+.side-actions{position:fixed;right:2px;bottom:12px;top:auto;transform:none;z-index:60;display:flex;flex-direction:column;align-items:center;gap:.6rem}
 .hours-row{position:static;margin:0;width:3.5rem;flex-direction:column;flex-wrap:nowrap;align-items:center;gap:.5rem;padding:.6rem .35rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.14)}
 .hours-row .icon-btn{flex:none;width:2.75rem;height:2.75rem;max-width:2.75rem;padding:0;border-radius:999px;background:transparent;box-shadow:none;font-size:.72rem}
 /* 營業時間／搜尋：放大、分開的獨立玻璃按鈕，不擠在側邊膠囊裡 */
-.side-actions>.hours-btn,.side-actions>.search-btn{flex:none;width:8.5rem;height:3.5rem;max-width:8.5rem;padding:0 1rem;border-radius:999px;background:color-mix(in srgb,var(--surface) 65%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.14);font-size:1.125rem;font-weight:800;writing-mode:horizontal-tb;letter-spacing:.04em;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:.45rem}
+.side-actions>.hours-btn,.side-actions>.search-btn{flex:none;width:3.5rem;height:3.5rem;max-width:3.5rem;padding:0;border-radius:50%;background:color-mix(in srgb,var(--surface) 65%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 0 0 1px color-mix(in srgb,var(--border) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center}
 .side-actions>.search-btn svg{width:26px;height:26px;flex:none}
 .hours-status{display:none}
 .hours-row .add-btn{position:static;flex:none;width:2.75rem;height:2.75rem;background:color-mix(in srgb,var(--add-bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
@@ -386,7 +386,7 @@ section.pinned{margin-top:1rem}
         <button type="button" id="layout-btn" class="icon-btn"></button>
         <button type="button" id="sort-btn" class="icon-btn"></button>
       </div>
-      <button type="button" id="hours-btn" class="hours-btn">營業時間</button>
+      <button type="button" id="hours-btn" class="hours-btn" aria-label="營業時間" title="營業時間"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
       <span class="hours-status" id="hours-status"></span>
       <button type="button" id="search-btn" class="icon-btn search-btn" aria-expanded="false" aria-label="搜尋店名" title="搜尋"></button>
     </div>
@@ -437,7 +437,7 @@ section.pinned{margin-top:1rem}
 "use strict";
 // BUILD_VERSION：語意化版本 v主.次.修，頁尾備份按鈕下方的小字只讀這一個常數。
 // 每次發布／編輯都要把修訂號 +1（例：v1.3.6 → v1.3.7）。
-const BUILD_VERSION = "v1.3.20";
+const BUILD_VERSION = "v1.3.21";
 document.getElementById("build-version").textContent = BUILD_VERSION;
 // Shop-name handling, by the user's rule: a shop name is never split
 // apart — only the part after a space is the food they want
@@ -2137,7 +2137,7 @@ var SEED_DATA = {"items":[{"id":1,"name":"🍗釜山崔炸雞 苗栗","region":"
     sortBtn.setAttribute("aria-label", state.editMode ? "完成排序" : "調整順序");
     sortBtn.title = state.editMode ? "完成排序" : "調整順序";
     var searchBtn = $("search-btn");
-    searchBtn.innerHTML = icon("search", 24) + "<span>搜尋</span>";
+    searchBtn.innerHTML = icon("search", 28);
     searchBtn.classList.toggle("active", state.showSearch || searching());
     searchBtn.setAttribute("aria-expanded", String(state.showSearch));
     searchBtn.setAttribute("aria-label", state.showSearch ? "關閉搜尋" : "搜尋店名");
